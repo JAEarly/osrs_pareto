@@ -15,7 +15,7 @@ export default function SummaryPage() {
     autoRefresh, toggleAutoRefresh, autoRefreshSecondsLeft,
   } = usePrices();
 
-  const [levels, setLevel] = useUserLevels();
+  const [levels, setLevel, setAllLevels] = useUserLevels();
   const queryState = useQueryState();
   const { selectedSkills, objective, enabledRoutes, showNonPareto, showLowVolume } = queryState;
 
@@ -75,6 +75,7 @@ export default function SummaryPage() {
         query={queryState}
         levels={levels}
         onLevel={setLevel}
+        onSetAllLevels={setAllLevels}
         onRefresh={refreshPrices}
         refreshing={refreshing}
         autoRefresh={autoRefresh}

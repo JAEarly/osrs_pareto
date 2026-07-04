@@ -151,6 +151,38 @@ body {
   margin-left: 0.5rem;
 }
 
+.lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+}
+
+.lookup-row input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 0.9rem;
+  padding: 0.35rem 0.6rem;
+  width: 180px;
+}
+
+.lookup-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lookup-status {
+  font-size: 0.85rem;
+  color: var(--green);
+}
+
+.lookup-status.error {
+  color: var(--red);
+}
+
 .levels-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

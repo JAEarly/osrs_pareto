@@ -27,21 +27,37 @@ function load(): Record<Skill, number> {
   return levels;
 }
 
-export function useUserLevels(): [Record<Skill, number>, (skill: Skill, level: number) => void] {
+function persist(next: Record<Skill, number>) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // storage unavailable — state still works for the session
+  }
+}
+
+export function useUserLevels(): [
+  Record<Skill, number>,
+  (skill: Skill, level: number) => void,
+  (levels: Partial<Record<Skill, number>>) => void,
+] {
   const [levels, setLevels] = useState<Record<Skill, number>>(load);
 
   const setLevel = useCallback((skill: Skill, level: number) => {
     const clamped = Math.min(99, Math.max(1, Math.floor(level)));
     setLevels(prev => {
       const next = { ...prev, [skill]: clamped };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // storage unavailable — state still works for the session
-      }
+      persist(next);
       return next;
     });
   }, []);
 
-  return [levels, setLevel];
+  const setAllLevels = useCallback((incoming: Partial<Record<Skill, number>>) => {
+    setLevels(prev => {
+      const next = { ...prev, ...incoming };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  return [levels, setLevel, setAllLevels];
 }
