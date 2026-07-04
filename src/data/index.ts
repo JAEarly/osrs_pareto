@@ -6,6 +6,7 @@ import { SMITHING_RECIPES } from './smithing';
 import { GATHERING_RECIPES } from './gathering';
 import { COOKING_RECIPES } from './cooking';
 import { FLETCHING_RECIPES } from './fletching';
+import { CRAFTING_RECIPES } from './crafting';
 import { buildRecipesByOutput } from '../engine/enumerate';
 
 export const ALL_RECIPES: Recipe[] = [
@@ -13,6 +14,7 @@ export const ALL_RECIPES: Recipe[] = [
   ...GATHERING_RECIPES,
   ...COOKING_RECIPES,
   ...FLETCHING_RECIPES,
+  ...CRAFTING_RECIPES,
 ];
 
 /**
