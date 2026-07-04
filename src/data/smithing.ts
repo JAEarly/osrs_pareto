@@ -53,7 +53,9 @@ const R = 'Runite bar';
 export const SMITHING_RECIPES: Recipe[] = [
   smelt(B,  1,  6.2, [['Copper ore', 1], ['Tin ore', 1]]),
   smelt(I, 15, 12.5, [['Iron ore', 1]]),
+  smelt('Silver bar', 20, 13.7, [['Silver ore', 1]]),
   smelt(S, 30, 17.5, [['Iron ore', 1], ['Coal', 2]]),
+  smelt('Gold bar', 40, 22.5, [['Gold ore', 1]]),
   smelt(M, 50, 30.0, [['Mithril ore', 1], ['Coal', 4]]),
   smelt(A, 70, 37.5, [['Adamantite ore', 1], ['Coal', 6]]),
   smelt(R, 85, 50.0, [['Runite ore', 1], ['Coal', 8]]),

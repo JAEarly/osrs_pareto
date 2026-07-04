@@ -4,11 +4,13 @@
 import { Recipe } from './schema';
 import { SMITHING_RECIPES } from './smithing';
 import { GATHERING_RECIPES } from './gathering';
+import { COOKING_RECIPES } from './cooking';
 import { buildRecipesByOutput } from '../engine/enumerate';
 
 export const ALL_RECIPES: Recipe[] = [
   ...SMITHING_RECIPES,
   ...GATHERING_RECIPES,
+  ...COOKING_RECIPES,
 ];
 
 /**
