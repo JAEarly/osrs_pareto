@@ -7,6 +7,7 @@ import { GATHERING_RECIPES } from './gathering';
 import { COOKING_RECIPES } from './cooking';
 import { FLETCHING_RECIPES } from './fletching';
 import { CRAFTING_RECIPES } from './crafting';
+import { HERBLORE_RECIPES } from './herblore';
 import { buildRecipesByOutput } from '../engine/enumerate';
 
 export const ALL_RECIPES: Recipe[] = [
@@ -15,6 +16,7 @@ export const ALL_RECIPES: Recipe[] = [
   ...COOKING_RECIPES,
   ...FLETCHING_RECIPES,
   ...CRAFTING_RECIPES,
+  ...HERBLORE_RECIPES,
 ];
 
 /**
