@@ -13,6 +13,13 @@ import { PriceInfo } from '../lib/prices';
 
 export const TICKS_PER_HOUR = 6000; // 3600s / 0.6s per tick
 
+/** GE sale tax: 2% per item, rounded down (items under 50 gp pay 0). */
+export const GE_TAX_RATE = 0.02;
+
+export function saleTaxPerItem(price: number): number {
+  return Math.floor(price * GE_TAX_RATE);
+}
+
 /** Items with fewer than this many low-price (sell-side) trades in the last 5 minutes are hard to sell at the listed price. */
 export const LOW_VOLUME_THRESHOLD = 10;
 
@@ -42,6 +49,7 @@ function accumulate(
   }
 
   acc.ticks += node.recipe.ticks * node.runs;
+  if (node.recipe.fee) acc.cost += node.recipe.fee * node.runs;
   for (const [skill, xp] of Object.entries(node.recipe.xp) as [Skill, number][]) {
     acc.xp[skill] = (acc.xp[skill] ?? 0) + xp * node.runs;
   }
@@ -70,7 +78,8 @@ export function evaluateStrategy(
 
   const outQty =
     strategy.root.recipe.outputs.find(o => o.item === strategy.targetItem)?.qty ?? 0;
-  const cycleRevenue = sellPrice * outQty * strategy.root.runs;
+  const netPerItem = sellPrice - saleTaxPerItem(sellPrice);
+  const cycleRevenue = netPerItem * outQty * strategy.root.runs;
   const cyclesPerHour = TICKS_PER_HOUR / acc.ticks;
 
   const xpPerHour: Partial<Record<Skill, number>> = {};

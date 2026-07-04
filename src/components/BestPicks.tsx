@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ROUTE_COLOR } from "../engine/model";
-import { gatherList, shoppingList } from "../engine/evaluate";
+import { gatherList, saleTaxPerItem, shoppingList } from "../engine/evaluate";
 import { QueryResult, StrategyRow, bestPicks } from "../engine/query";
 import { Objective, OBJECTIVE_LABEL } from "../state/useQueryState";
 import { iconUrl, itemWikiUrl, PriceInfo } from "../lib/prices";
@@ -66,6 +66,7 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest, objecti
           {outQty > 1
             ? `Sell ${fmtQty(outQty)}x @ ${fmt(row.sellPrice)} gp each`
             : `Sell @ ${fmt(row.sellPrice)} gp`}
+          {saleTaxPerItem(row.sellPrice) > 0 ? " (−2% tax)" : ""}
         </div>
       </div>
     );

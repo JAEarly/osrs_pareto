@@ -4,7 +4,8 @@
 // - 0% cooking burn (high-level / gauntlets equivalent).
 // - Iron smelting with ring of forging (100% success).
 // - Untradeable tools (moulds, needles, chisels, knives) cost nothing.
-// - GE 2% sale tax ignored; banking and travel time ignored.
+// - GE 2% sale tax applied to revenue; NPC fees (tanning) via Recipe.fee.
+// - Banking and travel time ignored.
 // - Gathering ticks are optimistic per-resource averages at a good spot.
 
 import { Recipe } from '../engine/model';

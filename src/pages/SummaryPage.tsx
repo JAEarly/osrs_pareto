@@ -59,10 +59,11 @@ export default function SummaryPage() {
 
         <p className="faq-q">Is this realistic?</p>
         <p className="faq-a">
-          No — treat these numbers as a theoretical ceiling, not what you'll actually get. They assume 100% uptime:
+          Partially — treat these numbers as a theoretical ceiling, not what you'll actually get. Profit does
+          include the GE's 2% sale tax and NPC tanning fees, but the numbers still assume 100% uptime:
           no banking trips, no walking between spots, no breaks, and instant perfect clicks every action with
-          zero reaction delay. They also ignore the GE's 2% sale tax, buy/sell limits (a few thousand units per 4
-          hours per item), and price impact — buying or selling in bulk moves the price away from the quoted
+          zero reaction delay. They also ignore buy/sell limits (a few thousand units per 4
+          hours per item) and price impact — buying or selling in bulk moves the price away from the quoted
           figure, especially for low-volume items. Gathering rates assume a good spot with no competition, cooking
           assumes nothing burns, and smelting assumes Iron is smelted with a ring of forging (100% success). Real
           xp/hr and gp/hr will be lower, particularly for high-volume "Best GP" picks where you'd exhaust the

@@ -46,6 +46,7 @@ export interface Recipe {
   xp: Partial<Record<Skill, number>>;      // xp per action
   levels: Partial<Record<Skill, number>>;  // level requirements per skill
   ticks: number;                           // game ticks per action (0.6s each)
+  fee?: number;                            // flat gp cost per action (e.g. tanning fee)
 }
 
 /** How to obtain some quantity of an item, per cycle of the root action. */

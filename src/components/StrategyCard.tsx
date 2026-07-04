@@ -31,6 +31,7 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
   const cyclesPerHour = TICKS_PER_HOUR / strategy.cycleTicks;
   const steps = stepList(strategy);
   const shopping = shoppingList(strategy, nameToId, latest);
+  const feePerCycle = steps.reduce((sum, s) => sum + (s.recipe.fee ?? 0) * s.runs, 0);
   const outQty =
     (strategy.root.recipe.outputs.find((o) => o.item === strategy.targetItem)?.qty ?? 1) *
     strategy.root.runs;
@@ -73,7 +74,7 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
         <span className="strategy-stat muted">{fmt(cyclesPerHour)} cycles/hr</span>
       </div>
 
-      {shopping.length > 0 && (
+      {(shopping.length > 0 || feePerCycle > 0) && (
         <div className="strategy-section">
           <div className="strategy-section-title">Buy (per cycle · per hour)</div>
           {shopping.map((line) => (
@@ -88,6 +89,11 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
               </span>
             </div>
           ))}
+          {feePerCycle > 0 && (
+            <div className="strategy-line">
+              <span>NPC fees {fmt(feePerCycle)} gp/cycle</span>
+            </div>
+          )}
           <div className="strategy-line total">
             Total {fmt(strategy.cycleCost)} gp/cycle · {fmt(strategy.cycleCost * cyclesPerHour)} gp/hr
           </div>
@@ -130,7 +136,7 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
             )}
             <span>
               Sell {fmtQty(outQty)}x <ItemLabel name={strategy.targetItem} nameToId={nameToId} /> @{" "}
-              {fmt(strategy.sellPrice)} gp = {fmt(strategy.cycleRevenue)} gp/cycle
+              {fmt(strategy.sellPrice)} gp = {fmt(strategy.cycleRevenue)} gp/cycle after 2% GE tax
             </span>
           </li>
         </ol>

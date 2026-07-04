@@ -5,11 +5,17 @@
 import { describe, expect, it } from 'vitest';
 import { RECIPES, recipeXp } from './legacy/recipes';
 import { evaluate } from './legacy/economics';
-import { BarSource, ORE_REQUIREMENTS } from './legacy/constants';
+import {
+  BarSource,
+  MINE_TICKS_PER_ORE,
+  ORE_REQUIREMENTS,
+  SMELT_TICKS_PER_BAR,
+  SMITH_TICKS_PER_ITEM,
+} from './legacy/constants';
 import { PriceInfo } from '../lib/prices';
 import { RECIPES_BY_OUTPUT } from '../data';
 import { enumerateStrategiesForItem } from './enumerate';
-import { evaluateStrategies } from './evaluate';
+import { evaluateStrategies, saleTaxPerItem, TICKS_PER_HOUR } from './evaluate';
 
 // Deterministic synthetic prices: every referenced item gets an id and a price.
 const names = new Set<string>();
@@ -58,7 +64,20 @@ describe.each(['buy', 'smelt', 'mine'] as BarSource[])('source=%s', source => {
 
     const [evaluated] = evaluateStrategies([strategy!], nameToId, latest);
     expect(evaluated).toBeDefined();
-    expect(evaluated.profitPerHour).toBeCloseTo(oldResult.profit, 6);
+
+    // The new engine applies the 2% GE sale tax, which the legacy code did
+    // not — subtract the tax from the legacy profit before comparing.
+    let cycleTicks = SMITH_TICKS_PER_ITEM;
+    if (source !== 'buy') cycleTicks += recipe.barCount * SMELT_TICKS_PER_BAR;
+    if (source === 'mine') {
+      for (const [ore, qty] of ORE_REQUIREMENTS[recipe.barName] ?? []) {
+        cycleTicks += (MINE_TICKS_PER_ORE[ore] ?? 0) * qty * recipe.barCount;
+      }
+    }
+    const cyclesPerHour = TICKS_PER_HOUR / cycleTicks;
+    const taxPerHour = saleTaxPerItem(oldResult.sellPrice) * recipe.outputQty * cyclesPerHour;
+
+    expect(evaluated.profitPerHour).toBeCloseTo(oldResult.profit - taxPerHour, 6);
     // Legacy xp was all smithing xp (smelt xp included for smelt/mine);
     // mining xp is additive-new and lives under its own skill.
     expect(evaluated.xpPerHour.smithing).toBeCloseTo(oldResult.xp, 6);

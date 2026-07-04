@@ -1,6 +1,7 @@
-// Crafting — leather/d'hide armour, spinning, glass, gem cutting, jewellery,
-// and battlestaves. Tanning is skipped (NPC fee, not a GE trade) — leathers
-// are bought directly. Needles/thread: thread modelled, needle free.
+// Crafting — tanning, leather/d'hide armour, spinning, glass, gem cutting,
+// jewellery, and battlestaves. Tanning is a 0-xp action with the NPC fee
+// modelled as a flat gp cost per hide (Al Kharid tanner prices).
+// Needles/thread: thread modelled, needle free.
 
 import { Recipe } from './schema';
 
@@ -51,7 +52,30 @@ const battlestaff = (element: string, level: number, xp: number) =>
   craft(`${element} battlestaff`, 1, level, xp,
     [['Battlestaff', 1], [`${element} orb`, 1]], 2, `Make ${element.toLowerCase()} battlestaff`);
 
+/** Tan a hide at an NPC tanner: no xp, flat gp fee, ~2 ticks per hide. */
+function tan(hide: string, output: string, fee: number): Recipe {
+  return {
+    id: `tan:${output}`,
+    name: `Tan ${output.toLowerCase()}`,
+    skill: 'crafting',
+    inputs: [{ item: hide, qty: 1 }],
+    outputs: [{ item: output, qty: 1 }],
+    xp: {},
+    levels: {},
+    ticks: 2,
+    fee,
+  };
+}
+
 export const CRAFTING_RECIPES: Recipe[] = [
+  // Tanning
+  tan('Cowhide', 'Leather',       1),
+  tan('Cowhide', 'Hard leather',  3),
+  tan('Green dragonhide', 'Green dragon leather', 20),
+  tan('Blue dragonhide',  'Blue dragon leather',  20),
+  tan('Red dragonhide',   'Red dragon leather',   20),
+  tan('Black dragonhide', 'Black dragon leather', 20),
+
   // Spinning (wheel, ~3 ticks each)
   craft('Ball of wool', 1,  1,  2.5, [['Wool', 1]], 3, 'Spin ball of wool'),
   craft('Bow string',   1, 10, 15.0, [['Flax', 1]], 3, 'Spin bow string'),
