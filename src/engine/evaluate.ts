@@ -4,6 +4,7 @@
 import {
   Acquisition,
   EvaluatedStrategy,
+  Recipe,
   RouteLabel,
   Skill,
   Strategy,
@@ -122,6 +123,31 @@ export interface ShoppingLine {
   item: string;
   qty: number;       // per cycle
   unitPrice: number; // gp, GE high
+}
+
+export interface Step {
+  recipe: Recipe;
+  runs: number; // per cycle
+}
+
+/** Ordered action list for a strategy: gather/craft leaves first, final action last. */
+export function stepList(strategy: Strategy): Step[] {
+  const steps: Step[] = [];
+  const byRecipe = new Map<string, Step>();
+  const walk = (node: Acquisition) => {
+    if (node.kind === 'buy') return;
+    if (node.kind === 'craft') node.inputs.forEach(walk);
+    const existing = byRecipe.get(node.recipe.id);
+    if (existing) {
+      existing.runs += node.runs;
+    } else {
+      const step = { recipe: node.recipe, runs: node.runs };
+      byRecipe.set(node.recipe.id, step);
+      steps.push(step);
+    }
+  };
+  walk(strategy.root);
+  return steps;
 }
 
 export interface GatherLine {

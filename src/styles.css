@@ -187,6 +187,146 @@ body {
   box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-glow);
 }
 
+/* ===== Item detail ===== */
+.item-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.item-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.item-detail-title h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.item-detail-wiki {
+  font-size: 0.85rem;
+}
+
+.item-detail-meta {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.volume-warn {
+  color: var(--orange);
+}
+
+.item-detail-toggle {
+  font-size: 0.9rem;
+}
+
+.strategy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1rem;
+}
+
+.strategy-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.strategy-card.locked {
+  opacity: 0.55;
+}
+
+.strategy-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.strategy-levels {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.level-chip {
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+  color: var(--muted);
+}
+
+.level-chip.missing {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.strategy-stats {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.strategy-stat.gp-pos { color: var(--green); }
+.strategy-stat.gp-neg { color: var(--red); }
+.strategy-stat.muted  { color: var(--muted); font-weight: 400; }
+
+.strategy-section-title {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+
+.strategy-steps {
+  list-style: none;
+  counter-reset: step;
+}
+
+.strategy-steps li {
+  counter-increment: step;
+}
+
+.strategy-steps li::before {
+  content: counter(step) ".";
+  color: var(--muted);
+  margin-right: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.strategy-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  padding: 0.12rem 0;
+}
+
+.strategy-line.total {
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  margin-top: 0.25rem;
+  padding-top: 0.35rem;
+}
+
+.strategy-line .muted {
+  color: var(--muted);
+}
+
 .controls {
   background: var(--surface);
   border: 1px solid var(--border);
