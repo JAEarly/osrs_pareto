@@ -26,10 +26,17 @@ export function queryStrategies(
   evaluated: EvaluatedStrategy[],
   opts: QueryOptions,
 ): QueryResult {
+  // A strategy qualifies only if it trains *every* selected skill — picking
+  // mining + smithing + fletching means "level these together", so a chain
+  // that buys bars (no mining xp) doesn't count.
+  const trainsAllSelected = (s: EvaluatedStrategy) =>
+    [...opts.selectedSkills].every(skill => (s.xpPerHour[skill] ?? 0) > 0);
+
   const rows = evaluated
     .filter(s => meetsLevels(s.levelReqs, opts.userLevels))
     .filter(s => opts.enabledRoutes.has(s.routeLabel))
     .filter(s => opts.includeLowVolume || s.volume >= LOW_VOLUME_THRESHOLD)
+    .filter(trainsAllSelected)
     .map(s => ({ ...s, xpSel: selectedXp(s, opts.selectedSkills) }))
     .filter(s => s.xpSel > 0);
 

@@ -6,7 +6,6 @@ import { useSearchParams } from 'react-router-dom';
 import {
   ALL_ROUTES,
   ALL_SKILLS,
-  PRODUCTION_SKILLS,
   RouteLabel,
   Skill,
 } from '../engine/model';
@@ -29,13 +28,17 @@ const SLUG_ROUTE = Object.fromEntries(
   Object.entries(ROUTE_SLUG).map(([route, slug]) => [slug, route as RouteLabel]),
 );
 
+// Strategies must train *every* selected skill, so the default is a single
+// skill rather than all of them (no chain trains all five at once).
+const DEFAULT_SKILLS: Skill[] = ['smithing'];
+
 // Parse helpers work on a URLSearchParams snapshot so toggles can read the
 // *current* value inside setParams (avoids stale-closure races on fast clicks).
 function parseSkills(params: URLSearchParams): Set<Skill> {
   const raw = params.get('skills');
-  if (!raw) return new Set<Skill>(PRODUCTION_SKILLS);
+  if (!raw) return new Set<Skill>(DEFAULT_SKILLS);
   const parsed = raw.split(',').filter((s): s is Skill => (ALL_SKILLS as string[]).includes(s));
-  return new Set<Skill>(parsed.length > 0 ? parsed : PRODUCTION_SKILLS);
+  return new Set<Skill>(parsed.length > 0 ? parsed : DEFAULT_SKILLS);
 }
 
 function parseRoutes(params: URLSearchParams): Set<RouteLabel> {
@@ -93,7 +96,7 @@ export function useQueryState(): QueryState {
       else current.add(skill);
       if (current.size === 0) return; // keep at least one skill selected
       const isDefault =
-        current.size === PRODUCTION_SKILLS.length && PRODUCTION_SKILLS.every(s => current.has(s));
+        current.size === DEFAULT_SKILLS.length && DEFAULT_SKILLS.every(s => current.has(s));
       if (isDefault) p.delete('skills');
       else p.set('skills', ALL_SKILLS.filter(s => current.has(s)).join(','));
     });

@@ -39,7 +39,9 @@ export default function SummaryPage() {
         <p className="faq-a">
           Prices come live from the OSRS Grand Exchange API. For each craftable item at your levels, we work out
           profit/hr and xp/hr for every way of getting the inputs: buying them, crafting intermediate items
-          yourself, or gathering raw materials.
+          yourself, or gathering raw materials. When you count xp towards multiple skills, only strategies that
+          train <em>every</em> selected skill qualify — mining + smithing + fletching means arrows from ore you
+          mined, not from bought bars.
         </p>
 
         <p className="faq-q">What's the Pareto front?</p>
@@ -85,6 +87,12 @@ export default function SummaryPage() {
 
       {loading && <div className="status">Loading GE prices…</div>}
       {error   && <div className="status error">{error}</div>}
+
+      {!loading && !error && query.rows.length === 0 && (
+        <div className="status">
+          No strategy trains every selected skill at your levels — deselect a skill or check the route filters.
+        </div>
+      )}
 
       {!loading && !error && (
         <>
