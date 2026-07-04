@@ -1,4 +1,4 @@
-// Economics — ported from economics.py
+// Legacy economics — frozen reference implementation for the parity test.
 
 import { Recipe, recipeXp } from './recipes';
 import {
@@ -9,8 +9,8 @@ import {
   SMITH_TICKS_PER_ITEM,
   SMELT_XP_PER_BAR,
   MINE_TICKS_PER_ORE,
-  PriceInfo,
-} from './prices';
+} from './constants';
+import { PriceInfo } from '../../lib/prices';
 
 const TICKS_PER_HOUR = 6000; // 3600s / 0.6s per tick
 

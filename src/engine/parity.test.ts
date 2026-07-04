@@ -3,9 +3,10 @@
 // Legacy lib/{recipes,economics}.ts are kept as fixtures until phase 2.
 
 import { describe, expect, it } from 'vitest';
-import { RECIPES, recipeXp } from '../lib/recipes';
-import { evaluate } from '../lib/economics';
-import { BarSource, ORE_REQUIREMENTS, PriceInfo } from '../lib/prices';
+import { RECIPES, recipeXp } from './legacy/recipes';
+import { evaluate } from './legacy/economics';
+import { BarSource, ORE_REQUIREMENTS } from './legacy/constants';
+import { PriceInfo } from '../lib/prices';
 import { RECIPES_BY_OUTPUT } from '../data';
 import { enumerateStrategiesForItem } from './enumerate';
 import { evaluateStrategies } from './evaluate';

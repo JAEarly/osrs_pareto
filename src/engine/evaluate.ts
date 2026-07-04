@@ -4,6 +4,7 @@
 import {
   Acquisition,
   EvaluatedStrategy,
+  RouteLabel,
   Skill,
   Strategy,
 } from './model';
@@ -76,7 +77,7 @@ export function evaluateStrategy(
     xpPerHour[skill] = xp * cyclesPerHour;
   }
 
-  const routeLabel = acc.hasBuy
+  const routeLabel: RouteLabel = acc.hasBuy
     ? (acc.hasGather ? 'Mixed' : 'Buy inputs')
     : (strategy.root.kind === 'gather' ? 'Gather & sell' : 'Gather everything');
 
@@ -121,6 +122,31 @@ export interface ShoppingLine {
   item: string;
   qty: number;       // per cycle
   unitPrice: number; // gp, GE high
+}
+
+export interface GatherLine {
+  item: string;
+  qty: number; // per cycle
+}
+
+/** Aggregated gather nodes of a strategy — what you collect yourself per cycle. */
+export function gatherList(strategy: Strategy): GatherLine[] {
+  const lines = new Map<string, GatherLine>();
+  const walk = (node: Acquisition) => {
+    if (node.kind === 'buy') return;
+    if (node.kind === 'gather') {
+      for (const out of node.recipe.outputs) {
+        const qty = out.qty * node.runs;
+        const line = lines.get(out.item);
+        if (line) line.qty += qty;
+        else lines.set(out.item, { item: out.item, qty });
+      }
+      return;
+    }
+    node.inputs.forEach(walk);
+  };
+  walk(strategy.root);
+  return [...lines.values()];
 }
 
 /** Aggregated buy leaves of a strategy — the per-cycle shopping list. */

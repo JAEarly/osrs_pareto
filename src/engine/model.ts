@@ -63,6 +63,17 @@ export interface Strategy {
   key: string; // canonical route string, unique per (item, route)
 }
 
+export type RouteLabel = 'Buy inputs' | 'Mixed' | 'Gather everything' | 'Gather & sell';
+
+export const ALL_ROUTES: RouteLabel[] = ['Buy inputs', 'Mixed', 'Gather everything', 'Gather & sell'];
+
+export const ROUTE_COLOR: Record<RouteLabel, string> = {
+  'Buy inputs':        '#42a5f5',
+  'Mixed':             '#ff8a65',
+  'Gather everything': '#66bb6a',
+  'Gather & sell':     '#8d6e63',
+};
+
 export interface EvaluatedStrategy extends Strategy {
   cycleTicks: number;
   cycleCost: number;                          // gp spent on buy leaves per cycle
@@ -72,7 +83,7 @@ export interface EvaluatedStrategy extends Strategy {
   levelReqs: Partial<Record<Skill, number>>;  // max over the tree
   sellPrice: number;                          // gp per output item (low price)
   volume: number;                             // sell-side trades in last 5 min
-  routeLabel: string;                         // 'Buy inputs' | 'Gather everything' | 'Mixed'
+  routeLabel: RouteLabel;
 }
 
 /** Sum xp/hr over the selected skills (unselected skills count zero). */

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { BarSource } from "../lib/prices";
+import { ALL_ROUTES, ROUTE_COLOR, RouteLabel } from "../engine/model";
 
 interface Props {
   level: number;
   onLevel: (l: number) => void;
-  enabledSources: Set<BarSource>;
-  onToggleSource: (s: BarSource) => void;
+  enabledRoutes: Set<RouteLabel>;
+  onToggleRoute: (r: RouteLabel) => void;
   onRefresh: () => void;
   refreshing: boolean;
   showNonPareto: boolean;
@@ -17,17 +17,11 @@ interface Props {
   autoRefreshSecondsLeft: number | null;
 }
 
-const SOURCES: { key: BarSource; label: string }[] = [
-  { key: "buy", label: "Buy bars" },
-  { key: "smelt", label: "Smelt bars" },
-  { key: "mine", label: "Mine + smelt" },
-];
-
 export default function Controls({
   level,
   onLevel,
-  enabledSources,
-  onToggleSource,
+  enabledRoutes,
+  onToggleRoute,
   onRefresh,
   refreshing,
   showNonPareto,
@@ -73,12 +67,12 @@ export default function Controls({
       </div>
 
       <div className="control-group">
-        <span className="control-label">Bar source</span>
+        <span className="control-label">Routes</span>
         <div className="checkbox-group">
-          {SOURCES.map(({ key, label }) => (
-            <label key={key} className={`checkbox-label ${key}`}>
-              <input type="checkbox" checked={enabledSources.has(key)} onChange={() => onToggleSource(key)} />
-              {label}
+          {ALL_ROUTES.map((route) => (
+            <label key={route} className="checkbox-label" style={{ color: ROUTE_COLOR[route] }}>
+              <input type="checkbox" checked={enabledRoutes.has(route)} onChange={() => onToggleRoute(route)} />
+              {route}
             </label>
           ))}
         </div>

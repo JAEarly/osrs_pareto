@@ -13,35 +13,42 @@ import {
 } from 'chart.js';
 import annotationPlugin from 'chartjs-plugin-annotation';
 import { Scatter } from 'react-chartjs-2';
-import { Result } from '../lib/economics';
-import { BarSource, iconUrl, SOURCE_COLOR, SOURCE_LABEL } from '../lib/prices';
+import { ALL_ROUTES, ROUTE_COLOR } from '../engine/model';
+import { QueryResult, StrategyRow } from '../engine/query';
+import { iconUrl } from '../lib/prices';
 import { fmt } from '../lib/format';
 import type { TooltipModel } from 'chart.js';
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Legend, annotationPlugin);
 
-type NamedPoint = ScatterDataPoint & { name: string; result: Result };
+type NamedPoint = ScatterDataPoint & { name: string; row: StrategyRow };
 
 interface Props {
-  perSource: Map<BarSource, { results: Result[]; front: Set<string> }>;
+  query: QueryResult;
   showNonPareto: boolean;
   nameToIcon: Map<string, string>;
 }
 
-export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Props) {
+const toPoint = (r: StrategyRow): NamedPoint => ({
+  x: r.profitPerHour,
+  y: r.xpSel,
+  name: r.targetItem,
+  row: r,
+});
+
+export default function ParetoChart({ query, showNonPareto, nameToIcon }: Props) {
   const [iconImages, setIconImages] = useState<Map<string, HTMLImageElement>>(new Map());
   const tooltipRef = useRef<HTMLDivElement>(null);
+
+  const { rows, front } = query;
+  const frontRows = rows.filter(r => front.has(r.key));
 
   // Preload icons for all front items
   useEffect(() => {
     const toLoad: [string, string][] = [];
-    for (const [, { results, front }] of perSource) {
-      for (const r of results) {
-        if (front.has(r.name)) {
-          const icon = nameToIcon.get(r.name);
-          if (icon && !iconImages.has(r.name)) toLoad.push([r.name, icon]);
-        }
-      }
+    for (const r of frontRows) {
+      const icon = nameToIcon.get(r.targetItem);
+      if (icon && !iconImages.has(r.targetItem)) toLoad.push([r.targetItem, icon]);
     }
     if (toLoad.length === 0) return;
 
@@ -60,38 +67,47 @@ export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Pr
       img.src = iconUrl(icon);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perSource, nameToIcon]);
+  }, [query, nameToIcon]);
 
   const datasets: ChartData<'scatter'>['datasets'] = [];
 
-  for (const [source, { results, front }] of perSource) {
-    const color = SOURCE_COLOR[source];
-    const label = SOURCE_LABEL[source];
+  // One dashed line through the global front
+  const frontSorted = [...frontRows].sort((a, b) => a.profitPerHour - b.profitPerHour);
+  if (frontSorted.length > 0) {
+    datasets.push({
+      label: 'Pareto front',
+      data: frontSorted.map(toPoint),
+      pointRadius: 0,
+      pointHitRadius: 0,
+      showLine: true,
+      borderColor: 'rgba(230,230,230,0.45)',
+      borderDash: [5, 5],
+      borderWidth: 1.5,
+      fill: false,
+    });
+  }
 
-    const frontItems = results
-      .filter(r => front.has(r.name))
-      .sort((a, b) => a.profit - b.profit);
+  for (const route of ALL_ROUTES) {
+    const color = ROUTE_COLOR[route];
+    const routeFront = frontRows.filter(r => r.routeLabel === route);
+    const routeRest = rows.filter(r => r.routeLabel === route && !front.has(r.key));
 
-    const nonFrontItems = results.filter(r => !front.has(r.name));
-
-    if (showNonPareto && nonFrontItems.length > 0) {
+    if (showNonPareto && routeRest.length > 0) {
       datasets.push({
-        label: `${label} (all)`,
-        data: nonFrontItems.map(r => ({ x: r.profit, y: r.xp, name: r.name, result: r } as NamedPoint)),
+        label: `${route} (all)`,
+        data: routeRest.map(toPoint),
         pointRadius: 4,
         pointHitRadius: 10,
         pointBackgroundColor: `${color}55`,
         pointBorderWidth: 0,
         showLine: false,
-        // @ts-expect-error legend filter handles this
-        hideInLegend: true,
       });
     }
 
-    if (frontItems.length > 0) {
+    if (routeFront.length > 0) {
       datasets.push({
-        label,
-        data: frontItems.map(r => ({ x: r.profit, y: r.xp, name: r.name, result: r } as NamedPoint)),
+        label: route,
+        data: routeFront.map(toPoint),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         pointStyle: ((ctx: any) => {
           const pt = ctx.raw as NamedPoint;
@@ -105,11 +121,7 @@ export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Pr
         pointBackgroundColor: color,
         pointBorderColor: color,
         pointHitRadius: 14,
-        showLine: true,
-        borderColor: color,
-        borderDash: [5, 5],
-        borderWidth: 1.5,
-        fill: false,
+        showLine: false,
       });
     }
   }
@@ -130,13 +142,11 @@ export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Pr
           usePointStyle: true,
           generateLabels(chart) {
             return ChartJS.defaults.plugins.legend.labels.generateLabels(chart)
-              .filter(item => !item.text.endsWith('(all)'))
+              .filter(item => !item.text.endsWith('(all)') && item.text !== 'Pareto front')
               .map(item => ({
                 ...item,
-                pointStyle: 'line',
-                lineDash: [5, 5],
-                lineWidth: 1.5,
-                fontColor: item.strokeStyle as string,
+                pointStyle: 'circle' as PointStyle,
+                fontColor: (item.fillStyle as string) ?? '#e6e6e6',
               }));
           },
         },
@@ -155,13 +165,13 @@ export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Pr
 
           const pt = tooltip.dataPoints?.[0]?.raw as NamedPoint | undefined;
           if (pt) {
-            const r = pt.result;
-            const color = SOURCE_COLOR[r.source];
+            const r = pt.row;
+            const color = ROUTE_COLOR[r.routeLabel];
             el.innerHTML = `
               <div class="chart-tooltip-title">${pt.name}</div>
-              <span class="badge" style="background:${color}26;color:${color}">${SOURCE_LABEL[r.source]}</span>
-              <div class="chart-tooltip-line">Profit: ${fmt(r.profit)} gp/hr</div>
-              <div class="chart-tooltip-line">XP: ${fmt(r.xp)} xp/hr</div>
+              <span class="badge" style="background:${color}26;color:${color}">${r.routeLabel}</span>
+              <div class="chart-tooltip-line">Profit: ${fmt(r.profitPerHour)} gp/hr</div>
+              <div class="chart-tooltip-line">XP: ${fmt(r.xpSel)} xp/hr</div>
             `;
           }
 
@@ -170,7 +180,6 @@ export default function ParetoChart({ perSource, showNonPareto, nameToIcon }: Pr
           el.style.top = `${tooltip.caretY}px`;
         },
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       annotation: {
         annotations: {
           breakEven: {

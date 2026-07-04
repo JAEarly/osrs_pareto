@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchLatest, fetchMappingWithIcons, BarSource, PriceInfo } from './lib/prices';
-import { craftableAtLevel } from './lib/recipes';
-import { evaluate, Result, LOW_VOLUME_THRESHOLD } from './lib/economics';
-import { paretoFront } from './lib/pareto';
+import { fetchLatest, fetchMappingWithIcons, PriceInfo } from './lib/prices';
+import { ALL_RECIPES } from './data';
+import { ALL_ROUTES, ALL_SKILLS, RouteLabel, Skill } from './engine/model';
+import { enumerateAllStrategies } from './engine/enumerate';
+import { evaluateStrategies } from './engine/evaluate';
+import { queryStrategies } from './engine/query';
 import Controls from './components/Controls';
 import BestPicks from './components/BestPicks';
 import ParetoChart from './components/ParetoChart';
 import ResultsTable from './components/ResultsTable';
 
-const ALL_SOURCES: BarSource[] = ['buy', 'smelt', 'mine'];
+// Enumeration is price- and level-independent: do it once per app load.
+const ALL_STRATEGIES = enumerateAllStrategies(ALL_RECIPES);
 
 type PriceCache = {
   nameToId: Map<string, number>;
@@ -18,7 +21,7 @@ type PriceCache = {
 
 export default function App() {
   const [level, setLevel] = useState(55);
-  const [enabledSources, setEnabledSources] = useState<Set<BarSource>>(new Set(ALL_SOURCES));
+  const [enabledRoutes, setEnabledRoutes] = useState<Set<RouteLabel>>(new Set(ALL_ROUTES));
   const [showNonPareto, setShowNonPareto] = useState(false);
   const [showLowVolume, setShowLowVolume] = useState(false);
 
@@ -75,29 +78,36 @@ export default function App() {
     return () => clearInterval(id);
   }, [autoRefresh, refreshPrices]);
 
-  // Recompute per-source results when level or prices change
-  const perSource = useMemo(() => {
-    const map = new Map<BarSource, { results: Result[]; front: Set<string> }>();
-    if (!prices) return map;
-    const recipes = craftableAtLevel(level);
-    for (const source of ALL_SOURCES) {
-      if (!enabledSources.has(source)) continue;
-      let results = evaluate(recipes, source, prices.nameToId, prices.latest);
-      if (!showLowVolume) {
-        results = results.filter(r => r.volume >= LOW_VOLUME_THRESHOLD);
-      }
-      const frontItems = paretoFront(results);
-      const front = new Set(frontItems.map(r => r.name));
-      map.set(source, { results, front });
-    }
-    return map;
-  }, [level, prices, enabledSources, showLowVolume]);
+  // Evaluate all strategies whenever prices change
+  const evaluated = useMemo(
+    () => (prices ? evaluateStrategies(ALL_STRATEGIES, prices.nameToId, prices.latest) : []),
+    [prices],
+  );
 
-  function toggleSource(s: BarSource) {
-    setEnabledSources(prev => {
+  // Until the full per-skill level UI lands, gate on smithing only
+  // (gathering assumed available, as the old mine source was).
+  const userLevels = useMemo(() => {
+    const levels = Object.fromEntries(ALL_SKILLS.map(s => [s, 99])) as Record<Skill, number>;
+    levels.smithing = level;
+    return levels;
+  }, [level]);
+
+  const query = useMemo(
+    () =>
+      queryStrategies(evaluated, {
+        userLevels,
+        selectedSkills: new Set<Skill>(['smithing']),
+        enabledRoutes,
+        includeLowVolume: showLowVolume,
+      }),
+    [evaluated, userLevels, enabledRoutes, showLowVolume],
+  );
+
+  function toggleRoute(r: RouteLabel) {
+    setEnabledRoutes(prev => {
       const next = new Set(prev);
-      if (next.has(s)) next.delete(s);
-      else next.add(s);
+      if (next.has(r)) next.delete(r);
+      else next.add(r);
       return next;
     });
   }
@@ -112,21 +122,22 @@ export default function App() {
         <p className="faq-q">Where do the numbers come from?</p>
         <p className="faq-a">
           Prices come live from the OSRS Grand Exchange API. For each smithable item at your level, we work out
-          profit/hr and xp/hr for buying bars, buying ore and smelting, or mining and smelting yourself.
+          profit/hr and xp/hr for every way of getting the inputs: buying them, crafting intermediate items
+          yourself, or gathering raw materials.
         </p>
 
         <p className="faq-q">What's the Pareto front?</p>
         <p className="faq-a">
-          The chart and table plot every item on a profit-vs-xp grid. The Pareto front is the set of items where no
-          other item beats them on both profit and xp at once — anything not on the front is strictly worse than
-          something else, so it's hidden by default.
+          The chart and table plot every strategy on a profit-vs-xp grid. The Pareto front is the set of
+          strategies where no other strategy beats them on both profit and xp at once — anything not on the front
+          is strictly worse than something else, so it's hidden by default.
         </p>
 
         <p className="faq-q">How are best picks chosen?</p>
         <p className="faq-a">
           All three are picked from the Pareto front: Best XP maximises xp/hr, Best GP maximises profit/hr, and
-          Balanced is the highest-xp front item that still turns a profit. Items with few sell-side trades in the
-          last 5 minutes are excluded by default since they're hard to sell at the listed price.
+          Balanced is the highest-xp front strategy that still turns a profit. Items with few sell-side trades in
+          the last 5 minutes are excluded by default since they're hard to sell at the listed price.
         </p>
 
         <p className="faq-q">Is this realistic?</p>
@@ -145,8 +156,8 @@ export default function App() {
       <Controls
         level={level}
         onLevel={setLevel}
-        enabledSources={enabledSources}
-        onToggleSource={toggleSource}
+        enabledRoutes={enabledRoutes}
+        onToggleRoute={toggleRoute}
         onRefresh={refreshPrices}
         refreshing={refreshing}
         showNonPareto={showNonPareto}
@@ -161,15 +172,11 @@ export default function App() {
       {loading && <div className="status">Loading GE prices…</div>}
       {error   && <div className="status error">{error}</div>}
 
-      {!loading && !error && (
+      {!loading && !error && prices && (
         <>
-          <BestPicks perSource={perSource} nameToIcon={prices!.nameToIcon} nameToId={prices!.nameToId} />
-          <ParetoChart
-            perSource={perSource}
-            showNonPareto={showNonPareto}
-            nameToIcon={prices!.nameToIcon}
-          />
-          <ResultsTable perSource={perSource} nameToIcon={prices!.nameToIcon} nameToId={prices!.nameToId} showNonPareto={showNonPareto} />
+          <BestPicks query={query} nameToIcon={prices.nameToIcon} nameToId={prices.nameToId} latest={prices.latest} />
+          <ParetoChart query={query} showNonPareto={showNonPareto} nameToIcon={prices.nameToIcon} />
+          <ResultsTable query={query} nameToIcon={prices.nameToIcon} nameToId={prices.nameToId} showNonPareto={showNonPareto} />
         </>
       )}
     </div>
