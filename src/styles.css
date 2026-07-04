@@ -127,6 +127,66 @@ body {
 }
 
 /* ===== Controls ===== */
+.query-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.levels-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1.5rem;
+}
+
+.levels-panel summary {
+  cursor: pointer;
+}
+
+.levels-summary {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+  margin-left: 0.5rem;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem 1.25rem;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.level-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.level-cell input {
+  width: 52px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 0.95rem;
+  padding: 0.2rem 0.4rem;
+  text-align: center;
+}
+
+.level-cell input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.best-pick-card.highlighted {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-glow);
+}
+
 .controls {
   background: var(--surface);
   border: 1px solid var(--border);

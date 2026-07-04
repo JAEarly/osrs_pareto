@@ -1,6 +1,8 @@
+import { Link } from "react-router-dom";
 import { ROUTE_COLOR } from "../engine/model";
 import { gatherList, shoppingList } from "../engine/evaluate";
 import { QueryResult, StrategyRow, bestPicks } from "../engine/query";
+import { Objective, OBJECTIVE_LABEL } from "../state/useQueryState";
 import { iconUrl, itemWikiUrl, PriceInfo } from "../lib/prices";
 import { fmt } from "../lib/format";
 import { heatColor, gpHeatColor } from "../lib/color";
@@ -10,6 +12,7 @@ interface Props {
   nameToIcon: Map<string, string>;
   nameToId: Map<string, number>;
   latest: Map<number, PriceInfo>;
+  objective: Objective;
 }
 
 function ItemLabel({ name, nameToId }: { name: string; nameToId: Map<string, number> }) {
@@ -30,7 +33,7 @@ function LineIcon({ name, nameToIcon }: { name: string; nameToIcon: Map<string, 
 
 const fmtQty = (qty: number) => (Number.isInteger(qty) ? String(qty) : qty.toFixed(1));
 
-export default function BestPicks({ query, nameToIcon, nameToId, latest }: Props) {
+export default function BestPicks({ query, nameToIcon, nameToId, latest, objective }: Props) {
   const picks = bestPicks(query);
   if (picks.length === 0) return null;
 
@@ -75,8 +78,9 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest }: Props
         const xpNorm = row.xpSel / (maxXp || 1);
         const gpNorm = (row.profitPerHour - minProfit) / pRange;
         const routeColor = ROUTE_COLOR[row.routeLabel];
+        const highlighted = label === OBJECTIVE_LABEL[objective];
         return (
-          <div key={label} className="best-pick-card">
+          <div key={label} className={`best-pick-card${highlighted ? " highlighted" : ""}`}>
             <div className="best-pick-label">{label}</div>
             <span className="badge" style={{ background: `${routeColor}26`, color: routeColor }}>
               {row.routeLabel}
@@ -85,7 +89,9 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest }: Props
               <img src={iconUrl(iconHash)} alt={row.targetItem} width={32} height={32} className="best-pick-icon" />
             )}
             <div className="best-pick-name">
-              <ItemLabel name={row.targetItem} nameToId={nameToId} />
+              <Link className="wiki-link" to={`/item/${encodeURIComponent(row.targetItem)}`}>
+                {row.targetItem}
+              </Link>
             </div>
             <div className="best-pick-stats">
               <span className="best-pick-stat" style={{ color: heatColor(xpNorm) }}>

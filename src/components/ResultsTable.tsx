@@ -1,18 +1,21 @@
-import { useState } from "react";
-import { ROUTE_COLOR } from "../engine/model";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ROUTE_COLOR, SKILL_LABEL, Skill } from "../engine/model";
 import { QueryResult, StrategyRow } from "../engine/query";
-import { iconUrl, itemWikiUrl } from "../lib/prices";
+import { Objective } from "../state/useQueryState";
+import { iconUrl } from "../lib/prices";
 import { fmt } from "../lib/format";
 import { heatColor, gpHeatColor } from "../lib/color";
 
 interface Props {
   query: QueryResult;
   nameToIcon: Map<string, string>;
-  nameToId: Map<string, number>;
   showNonPareto: boolean;
+  selectedSkills: Skill[];
+  objective: Objective;
 }
 
-type SortKey = "name" | "route" | "profit" | "xp" | "cost" | "sellPrice" | "volume";
+type SortKey = "name" | "route" | "profit" | "xp" | "cost" | "sellPrice" | "volume" | `xp:${Skill}`;
 
 interface Row {
   strategy: StrategyRow;
@@ -21,9 +24,15 @@ interface Row {
   gpNorm: number;
 }
 
-export default function ResultsTable({ query, nameToIcon, nameToId, showNonPareto }: Props) {
-  const [sortKey, setSortKey] = useState<SortKey>("profit");
+export default function ResultsTable({ query, nameToIcon, showNonPareto, selectedSkills, objective }: Props) {
+  const [sortKey, setSortKey] = useState<SortKey>("xp");
   const [sortAsc, setSortAsc] = useState(false);
+
+  // Objective drives the default ranking
+  useEffect(() => {
+    setSortKey(objective === "gp" ? "profit" : "xp");
+    setSortAsc(false);
+  }, [objective]);
 
   const { rows: strategies, front } = query;
   const minProfit = Math.min(...strategies.map((r) => r.profitPerHour));
@@ -39,6 +48,7 @@ export default function ResultsTable({ query, nameToIcon, nameToId, showNonParet
   }));
 
   const costPerHour = (s: StrategyRow) => s.cycleCost * (s.cycleTicks > 0 ? 6000 / s.cycleTicks : 0);
+  const skillXp = (s: StrategyRow, skill: Skill) => s.xpPerHour[skill] ?? 0;
 
   const sorted = [...rows]
     .sort((ra, rb) => {
@@ -46,12 +56,16 @@ export default function ResultsTable({ query, nameToIcon, nameToId, showNonParet
       const b = rb.strategy;
       let cmp = 0;
       if (sortKey === "name") cmp = a.targetItem.localeCompare(b.targetItem);
-      if (sortKey === "route") cmp = a.routeLabel.localeCompare(b.routeLabel);
-      if (sortKey === "profit") cmp = a.profitPerHour - b.profitPerHour || a.xpSel - b.xpSel;
-      if (sortKey === "xp") cmp = a.xpSel - b.xpSel || a.profitPerHour - b.profitPerHour;
-      if (sortKey === "cost") cmp = costPerHour(a) - costPerHour(b);
-      if (sortKey === "sellPrice") cmp = a.sellPrice - b.sellPrice;
-      if (sortKey === "volume") cmp = a.volume - b.volume;
+      else if (sortKey === "route") cmp = a.routeLabel.localeCompare(b.routeLabel);
+      else if (sortKey === "profit") cmp = a.profitPerHour - b.profitPerHour || a.xpSel - b.xpSel;
+      else if (sortKey === "xp") cmp = a.xpSel - b.xpSel || a.profitPerHour - b.profitPerHour;
+      else if (sortKey === "cost") cmp = costPerHour(a) - costPerHour(b);
+      else if (sortKey === "sellPrice") cmp = a.sellPrice - b.sellPrice;
+      else if (sortKey === "volume") cmp = a.volume - b.volume;
+      else if (sortKey.startsWith("xp:")) {
+        const skill = sortKey.slice(3) as Skill;
+        cmp = skillXp(a, skill) - skillXp(b, skill);
+      }
       return sortAsc ? cmp : -cmp;
     })
     .filter((row) => showNonPareto || row.onFront);
@@ -69,11 +83,17 @@ export default function ResultsTable({ query, nameToIcon, nameToId, showNonParet
     return sortAsc ? " ↑" : " ↓";
   }
 
+  const perSkillCols: [SortKey, string][] =
+    selectedSkills.length > 1
+      ? selectedSkills.map((s) => [`xp:${s}` as SortKey, `${SKILL_LABEL[s]} xp/hr`])
+      : [];
+
   const mainCols: [SortKey, string][] = [
     ["name", "Item"],
     ["route", "Route"],
     ["profit", "Profit/hr"],
-    ["xp", "XP/hr"],
+    ["xp", selectedSkills.length > 1 ? "Total XP/hr" : "XP/hr"],
+    ...perSkillCols,
     ["cost", "Cost/hr"],
     ["sellPrice", "Sell price"],
     ["volume", "Sells/5min"],
@@ -109,18 +129,9 @@ export default function ResultsTable({ query, nameToIcon, nameToId, showNonParet
                         className="item-icon"
                       />
                     )}
-                    {nameToId.has(s.targetItem) ? (
-                      <a
-                        className="wiki-link"
-                        href={itemWikiUrl(nameToId.get(s.targetItem)!)}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {s.targetItem}
-                      </a>
-                    ) : (
-                      s.targetItem
-                    )}
+                    <Link className="wiki-link" to={`/item/${encodeURIComponent(s.targetItem)}`}>
+                      {s.targetItem}
+                    </Link>
                   </td>
                   <td>
                     <span className="badge" style={{ background: `${routeColor}26`, color: routeColor }}>
@@ -129,6 +140,15 @@ export default function ResultsTable({ query, nameToIcon, nameToId, showNonParet
                   </td>
                   <td style={{ color: gpHeatColor(s.profitPerHour, gpNorm) }}>{fmt(s.profitPerHour)} gp</td>
                   <td style={{ color: heatColor(xpNorm) }}>{fmt(s.xpSel)}</td>
+                  {perSkillCols.map(([key]) => {
+                    const skill = (key as string).slice(3) as Skill;
+                    const xp = skillXp(s, skill);
+                    return (
+                      <td key={key} className={xp === 0 ? "muted" : undefined}>
+                        {xp === 0 ? "–" : fmt(xp)}
+                      </td>
+                    );
+                  })}
                   <td>{fmt(costPerHour(s))} gp</td>
                   <td>{fmt(s.sellPrice)} gp</td>
                   <td className="muted">{fmt(s.volume)}</td>
