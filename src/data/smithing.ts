@@ -1,0 +1,227 @@
+// Smithing — anvil recipes (migrated from lib/recipes.ts) + furnace smelting.
+// Spear/hasta excluded: require logs + barbarian smithing.
+
+import { Recipe } from './schema';
+
+const TIER_XP_PER_BAR: Record<string, number> = {
+  'Bronze bar':     12.5,
+  'Iron bar':       25.0,
+  'Steel bar':      37.5,
+  'Mithril bar':    50.0,
+  'Adamantite bar': 62.5,
+  'Runite bar':     75.0,
+};
+
+/** Anvil action: bars -> item, 5 ticks. */
+function smith(
+  name: string, bar: string, barCount: number, level: number,
+  outputQty = 1, xpOverride?: number,
+): Recipe {
+  return {
+    id: `smith:${name}`,
+    name: `Smith ${name}`,
+    skill: 'smithing',
+    inputs: [{ item: bar, qty: barCount }],
+    outputs: [{ item: name, qty: outputQty }],
+    xp: { smithing: xpOverride ?? barCount * (TIER_XP_PER_BAR[bar] ?? 0) },
+    levels: { smithing: level },
+    ticks: 5,
+  };
+}
+
+/** Furnace action: ores -> bar, 5 ticks. Iron assumes ring of forging (100% success). */
+function smelt(bar: string, level: number, xp: number, ores: [string, number][]): Recipe {
+  return {
+    id: `smelt:${bar}`,
+    name: `Smelt ${bar}`,
+    skill: 'smithing',
+    inputs: ores.map(([item, qty]) => ({ item, qty })),
+    outputs: [{ item: bar, qty: 1 }],
+    xp: { smithing: xp },
+    levels: { smithing: level },
+    ticks: 5,
+  };
+}
+
+const B = 'Bronze bar';
+const I = 'Iron bar';
+const S = 'Steel bar';
+const M = 'Mithril bar';
+const A = 'Adamantite bar';
+const R = 'Runite bar';
+
+export const SMITHING_RECIPES: Recipe[] = [
+  smelt(B,  1,  6.2, [['Copper ore', 1], ['Tin ore', 1]]),
+  smelt(I, 15, 12.5, [['Iron ore', 1]]),
+  smelt(S, 30, 17.5, [['Iron ore', 1], ['Coal', 2]]),
+  smelt(M, 50, 30.0, [['Mithril ore', 1], ['Coal', 4]]),
+  smelt(A, 70, 37.5, [['Adamantite ore', 1], ['Coal', 6]]),
+  smelt(R, 85, 50.0, [['Runite ore', 1], ['Coal', 8]]),
+
+  // Bronze (12.5 xp/bar)
+  smith('Bronze dagger',         B, 1,  1),
+  smith('Bronze axe',            B, 1,  1),
+  smith('Bronze mace',           B, 1,  2),
+  smith('Bronze med helm',       B, 1,  3),
+  smith('Bronze bolts (unf)',    B, 1,  3, 10),
+  smith('Bronze sword',          B, 1,  4),
+  smith('Bronze dart tip',       B, 1,  4, 10),
+  smith('Bronze nails',          B, 1,  4, 15),
+  smith('Bronze scimitar',       B, 2,  5),
+  smith('Bronze arrowtips',      B, 1,  5, 15),
+  smith('Bronze limbs',          B, 1,  6),
+  smith('Bronze longsword',      B, 2,  6),
+  smith('Bronze javelin tips',   B, 1,  6,  5),
+  smith('Bronze full helm',      B, 2,  7),
+  smith('Bronze knife',          B, 1,  7,  5),
+  smith('Bronze sq shield',      B, 2,  8),
+  smith('Bronze warhammer',      B, 3,  9),
+  smith('Bronze battleaxe',      B, 3, 10),
+  smith('Bronze chainbody',      B, 3, 11),
+  smith('Bronze kiteshield',     B, 3, 12),
+  smith('Bronze claws',          B, 2, 13),
+  smith('Bronze 2h sword',       B, 3, 14),
+  smith('Bronze platelegs',      B, 3, 16),
+  smith('Bronze plateskirt',     B, 3, 16),
+  smith('Bronze platebody',      B, 5, 18),
+
+  // Iron (25 xp/bar)
+  smith('Iron dagger',           I, 1, 15),
+  smith('Iron axe',              I, 1, 16),
+  smith('Iron mace',             I, 1, 17),
+  smith('Iron spit',             I, 1, 17),
+  smith('Iron med helm',         I, 1, 18),
+  smith('Iron bolts (unf)',      I, 1, 18, 10),
+  smith('Iron sword',            I, 1, 19),
+  smith('Iron dart tip',         I, 1, 19, 10),
+  smith('Iron nails',            I, 1, 19, 15),
+  smith('Iron scimitar',         I, 2, 20),
+  smith('Iron arrowtips',        I, 1, 20, 15),
+  smith('Iron longsword',        I, 2, 21),
+  smith('Iron javelin tips',     I, 1, 21,  5),
+  smith('Iron full helm',        I, 2, 22),
+  smith('Iron knife',            I, 1, 22,  5),
+  smith('Iron sq shield',        I, 2, 23),
+  smith('Iron limbs',            I, 1, 23),
+  smith('Iron warhammer',        I, 3, 24),
+  smith('Iron battleaxe',        I, 3, 25),
+  smith('Iron chainbody',        I, 3, 26),
+  smith('Oil lantern frame',     I, 1, 26),
+  smith('Iron kiteshield',       I, 3, 27),
+  smith('Iron claws',            I, 2, 28),
+  smith('Iron 2h sword',         I, 3, 29),
+  smith('Iron platelegs',        I, 3, 31),
+  smith('Iron plateskirt',       I, 3, 31),
+  smith('Iron platebody',        I, 5, 33),
+
+  // Steel (37.5 xp/bar)
+  smith('Steel dagger',          S, 1, 30),
+  smith('Steel axe',             S, 1, 31),
+  smith('Steel mace',            S, 1, 32),
+  smith('Steel med helm',        S, 1, 33),
+  smith('Steel bolts (unf)',     S, 1, 33, 10),
+  smith('Steel sword',           S, 1, 34),
+  smith('Steel nails',           S, 1, 34, 15),
+  smith('Steel dart tip',        S, 1, 34, 10),
+  smith('Steel scimitar',        S, 2, 35),
+  smith('Steel arrowtips',       S, 1, 35, 15),
+  smith('Steel cannonball',      S, 1, 35,  4, 25.6), // xp override: 25.6 total per action
+  smith('Steel limbs',           S, 1, 36),
+  smith('Steel longsword',       S, 2, 36),
+  smith('Steel javelin tips',    S, 1, 36,  5),
+  smith('Steel studs',           S, 1, 36),
+  smith('Steel full helm',       S, 2, 37),
+  smith('Steel knife',           S, 1, 37,  5),
+  smith('Steel sq shield',       S, 2, 38),
+  smith('Steel warhammer',       S, 3, 39),
+  smith('Steel battleaxe',       S, 3, 40),
+  smith('Steel chainbody',       S, 3, 41),
+  smith('Steel kiteshield',      S, 3, 42),
+  smith('Steel claws',           S, 2, 43),
+  smith('Steel 2h sword',        S, 3, 44),
+  smith('Steel platelegs',       S, 3, 46),
+  smith('Steel plateskirt',      S, 3, 46),
+  smith('Steel platebody',       S, 5, 48),
+  smith('Bullseye lantern (unf)',S, 1, 49),
+
+  // Mithril (50 xp/bar)
+  smith('Mithril dagger',        M, 1, 50),
+  smith('Mithril axe',           M, 1, 51),
+  smith('Mithril mace',          M, 1, 52),
+  smith('Mithril med helm',      M, 1, 53),
+  smith('Mithril bolts (unf)',   M, 1, 53, 10),
+  smith('Mithril sword',         M, 1, 54),
+  smith('Mithril nails',         M, 1, 54, 15),
+  smith('Mithril dart tip',      M, 1, 54, 10),
+  smith('Mithril scimitar',      M, 2, 55),
+  smith('Mithril arrowtips',     M, 1, 55, 15),
+  smith('Mithril limbs',         M, 1, 56),
+  smith('Mithril longsword',     M, 2, 56),
+  smith('Mithril javelin tips',  M, 1, 56,  5),
+  smith('Mithril full helm',     M, 2, 57),
+  smith('Mithril knife',         M, 1, 57,  5),
+  smith('Mithril sq shield',     M, 2, 58),
+  smith('Mithril warhammer',     M, 3, 59),
+  smith('Mith grapple tip',      M, 1, 59),
+  smith('Mithril battleaxe',     M, 3, 60),
+  smith('Mithril chainbody',     M, 3, 61),
+  smith('Mithril kiteshield',    M, 3, 62),
+  smith('Mithril claws',         M, 2, 63),
+  smith('Mithril 2h sword',      M, 3, 64),
+  smith('Mithril platelegs',     M, 3, 66),
+  smith('Mithril plateskirt',    M, 3, 66),
+  smith('Mithril platebody',     M, 5, 68),
+
+  // Adamantite (62.5 xp/bar) — items use "Adamant" prefix; bar + nails + limbs use "Adamantite"
+  smith('Adamant dagger',        A, 1, 70),
+  smith('Adamant axe',           A, 1, 71),
+  smith('Adamant mace',          A, 1, 72),
+  smith('Adamant med helm',      A, 1, 73),
+  smith('Adamant bolts(unf)',    A, 1, 73, 10), // no space before (unf) — GE name
+  smith('Adamant sword',         A, 1, 74),
+  smith('Adamantite nails',      A, 1, 74, 15),
+  smith('Adamant dart tip',      A, 1, 74, 10),
+  smith('Adamant scimitar',      A, 2, 75),
+  smith('Adamant arrowtips',     A, 1, 75, 15),
+  smith('Adamantite limbs',      A, 1, 76),
+  smith('Adamant longsword',     A, 2, 76),
+  smith('Adamant javelin tips',  A, 1, 76,  5),
+  smith('Adamant full helm',     A, 2, 77),
+  smith('Adamant knife',         A, 1, 77,  5),
+  smith('Adamant sq shield',     A, 2, 78),
+  smith('Adamant warhammer',     A, 3, 79),
+  smith('Adamant battleaxe',     A, 3, 80),
+  smith('Adamant chainbody',     A, 3, 81),
+  smith('Adamant kiteshield',    A, 3, 82),
+  smith('Adamant claws',         A, 2, 83),
+  smith('Adamant 2h sword',      A, 3, 84),
+  smith('Adamant platelegs',     A, 3, 86),
+  smith('Adamant plateskirt',    A, 3, 86),
+  smith('Adamant platebody',     A, 5, 88),
+
+  // Runite (75 xp/bar) — items use "Rune"; bolts use "Runite"; no Rune limbs
+  smith('Rune dagger',           R, 1, 85),
+  smith('Rune axe',              R, 1, 86),
+  smith('Rune mace',             R, 1, 87),
+  smith('Rune med helm',         R, 1, 88),
+  smith('Runite bolts (unf)',    R, 1, 88, 10),
+  smith('Rune sword',            R, 1, 89),
+  smith('Rune nails',            R, 1, 89, 15),
+  smith('Rune dart tip',         R, 1, 89, 10),
+  smith('Rune scimitar',         R, 2, 90),
+  smith('Rune arrowtips',        R, 1, 90, 15),
+  smith('Rune longsword',        R, 2, 91),
+  smith('Rune javelin tips',     R, 1, 91,  5),
+  smith('Rune full helm',        R, 2, 92),
+  smith('Rune knife',            R, 1, 92,  5),
+  smith('Rune sq shield',        R, 2, 93),
+  smith('Rune warhammer',        R, 3, 94),
+  smith('Rune battleaxe',        R, 3, 95),
+  smith('Rune chainbody',        R, 3, 96),
+  smith('Rune kiteshield',       R, 3, 97),
+  smith('Rune claws',            R, 2, 98),
+  smith('Rune 2h sword',         R, 3, 99),
+  smith('Rune platelegs',        R, 3, 99),
+  smith('Rune plateskirt',       R, 3, 99),
+  smith('Rune platebody',        R, 5, 99),
+];
