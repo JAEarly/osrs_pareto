@@ -1,6 +1,8 @@
 {
-  "name": "osrs-pareto-smithing",
+  "name": "osrs-pareto",
   "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +22,6 @@
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^4.5.2",
-    "playwright": "^1.61.1",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^4.1.9"
