@@ -126,7 +126,7 @@ export function evaluateStrategy(
     levelReqs: levels,
     questReqs: [...quests],
     sellPrice,
-    volume: itemInfo.lowVolume + itemInfo.highVolume,
+    volume: itemInfo.lowVolume,
     routeLabel,
     cookSuccess: rootSuccess,
   };

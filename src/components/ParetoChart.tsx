@@ -27,6 +27,8 @@ interface Props {
   query: QueryResult;
   showNonPareto: boolean;
   nameToIcon: Map<string, string>;
+  /** Override tooltip recipe numbers; defaults to numbering off the passed rows. */
+  recipeNumber?: Map<string, number>;
 }
 
 const toPoint = (r: StrategyRow): NamedPoint => ({
@@ -36,13 +38,13 @@ const toPoint = (r: StrategyRow): NamedPoint => ({
   row: r,
 });
 
-export default function ParetoChart({ query, showNonPareto, nameToIcon }: Props) {
+export default function ParetoChart({ query, showNonPareto, nameToIcon, recipeNumber: recipeNumberProp }: Props) {
   const [iconImages, setIconImages] = useState<Map<string, HTMLImageElement>>(new Map());
   const tooltipRef = useRef<HTMLDivElement>(null);
 
   const { rows, front } = query;
   const frontRows = rows.filter(r => front.has(r.key));
-  const recipeNumber = recipeNumbers(rows);
+  const recipeNumber = recipeNumberProp ?? recipeNumbers(rows);
 
   // Preload icons for all front items
   useEffect(() => {

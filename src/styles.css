@@ -334,6 +334,7 @@ body {
 }
 
 .controls {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -379,6 +380,12 @@ body {
 .refresh-btn:disabled {
   color: var(--muted);
   cursor: default;
+}
+
+.refresh-btn-corner {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
 }
 
 .control-label {
@@ -455,6 +462,19 @@ body {
   flex-wrap: wrap;
 }
 
+.quest-spoiler {
+  width: 100%;
+}
+
+.quest-spoiler > summary {
+  cursor: pointer;
+}
+
+.checkbox-group-column {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .options-row {
   align-items: center;
 }
@@ -477,9 +497,10 @@ body {
 }
 
 .skill-icon-group {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
   gap: 0.5rem;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .skill-icon-btn {

@@ -90,6 +90,9 @@ export default function QueryControls({
   return (
     <div className="query-controls">
       <div className="controls">
+        <button type="button" className="refresh-btn refresh-btn-corner" onClick={onRefresh} disabled={refreshing}>
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
         <div className="control-group">
           <span className="control-label">My username is</span>
           <UsernameLookup onSetAllLevels={onSetAllLevels} />
@@ -117,8 +120,8 @@ export default function QueryControls({
           </div>
         </div>
 
-        <div className="control-group">
-          <span className="control-label">To get materials I want to</span>
+        <details className="control-group quest-spoiler">
+          <summary className="control-label">Gathering choices</summary>
           <div className="checkbox-group">
             {ALL_ROUTES.map((route: RouteLabel) => (
               <label key={route} className="checkbox-label" style={{ color: ROUTE_COLOR[route] }}>
@@ -131,15 +134,21 @@ export default function QueryControls({
               </label>
             ))}
           </div>
-        </div>
+        </details>
 
-        <div className="control-group">
-          <span className="control-label">Quests completed</span>
-          <div className="checkbox-group">
+        <details className="control-group quest-spoiler">
+          <summary className="control-label">Items available</summary>
+          <div className="checkbox-group checkbox-group-column">
             <label className="checkbox-label gauntlets-toggle">
               <input type="checkbox" checked={gauntlets} onChange={toggleGauntlets} />
               Cooking gauntlets (lowers burn levels for some foods)
             </label>
+          </div>
+        </details>
+
+        <details className="control-group quest-spoiler">
+          <summary className="control-label">Quests completed</summary>
+          <div className="checkbox-group checkbox-group-column">
             {Object.entries(QUEST_ITEMS).map(([quest, items]) => (
               <label key={quest} className="checkbox-label" title={items.join(", ")}>
                 <input type="checkbox" checked={completedQuests.has(quest)} onChange={() => onToggleQuest(quest)} />
@@ -147,10 +156,10 @@ export default function QueryControls({
               </label>
             ))}
           </div>
-        </div>
+        </details>
 
-        <div className="control-group">
-          <span className="control-label">Options</span>
+        <details className="control-group quest-spoiler">
+          <summary className="control-label">Options</summary>
           <div className="checkbox-group options-row">
             <label className="checkbox-label">
               <input type="checkbox" checked={query.showNonPareto} onChange={query.toggleNonPareto} />
@@ -167,11 +176,8 @@ export default function QueryControls({
             <span className="auto-refresh-countdown">
               {autoRefresh && autoRefreshSecondsLeft != null ? `${autoRefreshSecondsLeft}s` : ""}
             </span>
-            <button type="button" className="refresh-btn" onClick={onRefresh} disabled={refreshing}>
-              {refreshing ? "Refreshing…" : "Refresh"}
-            </button>
           </div>
-        </div>
+        </details>
       </div>
     </div>
   );

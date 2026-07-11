@@ -48,23 +48,15 @@ export default function SummaryPage() {
   return (
     <>
       <details className="how-it-works">
-        <summary>How does this work?</summary>
-
-        <p className="faq-q">Where do the numbers come from?</p>
+        <summary>What is this?</summary>
+        For production skils in OSRS, it generates Pareto fronts of profit and xp.
+        <p className="faq-q">What's a Pareto front?</p>
         <p className="faq-a">
-          Prices come live from the OSRS Grand Exchange API. For each craftable item at your levels, we work out
-          profit/hr and xp/hr for every way of getting the inputs: buying them, crafting intermediate items yourself, or
-          gathering raw materials. When you count xp towards multiple skills, only strategies that train <em>every</em>{" "}
-          selected skill qualify — mining + smithing + fletching means arrows from ore you mined, not from bought bars.
+          When we have two things to optimise, e.g. profit and xp, we have to trade them off against each other. Is 20gp
+          and 10xp better than 10gp and 20xp? Depends on preference. But both cases are better than 10gp and 10xp, and
+          both cases are worse than 20gp and 20xp. The Pareto front is the set of options where no other options beats
+          them on both profit and xp at once.
         </p>
-
-        <p className="faq-q">What's the Pareto front?</p>
-        <p className="faq-a">
-          The chart and table plot every strategy on a profit-vs-xp grid. The Pareto front is the set of strategies
-          where no other strategy beats them on both profit and xp at once — anything not on the front is strictly worse
-          than something else, so it's hidden by default.
-        </p>
-
         <p className="faq-q">How are best picks chosen?</p>
         <p className="faq-a">
           All three are picked from the Pareto front: Best XP maximises xp/hr summed over the skills you're counting,
@@ -72,19 +64,44 @@ export default function SummaryPage() {
           with few sell-side trades in the last 5 minutes are excluded by default since they're hard to sell at the
           listed price.
         </p>
-
+        <p className="faq-q">Where do the numbers come from?</p>
+        <p className="faq-a">
+          Prices come live from the OSRS Grand Exchange API. For each craftable item at your levels, we work out
+          profit/hr and xp/hr for every way of getting the inputs: buying them, crafting intermediate items yourself, or
+          gathering raw materials. When you count xp towards multiple skills, only strategies that train <em>every</em>{" "}
+          selected skill qualify e.g. mining + smithing + fletching means arrows from ore you mined, not from bought
+          bars.
+        </p>
+        <p className="faq-q">What do the gathering choices control?</p>
+        <p className="faq-a">
+          Each strategy sources its raw materials one of three ways: <em>Only buy</em> gets every input off the GE,{" "}
+          <em>Buy or gather</em> mixes bought and self-gathered inputs, and <em>Gather everything</em> collects every
+          raw material yourself with zero GE purchases. Untick a route to hide strategies that use it.
+        </p>
+        <p className="faq-q">What do items and quests control?</p>
+        <p className="faq-a">
+          Some recipes and burn rates depend on unlocks outside your skill levels. <em>Items available</em> toggles gear
+          you own, like cooking gauntlets, which lower burn levels for some foods. <em>Quests completed</em> toggles
+          quest rewards that new recipes.
+        </p>
+        <p className="faq-q">What does "Allow low-volume" control?</p>
+        <p className="faq-a">
+          Items with fewer than 10 sell-side trades in the last 5 minutes are excluded by default, since GE prices for
+          thin markets are unreliable and you may not be able to sell at the listed price. Tick this on to include them
+          anyway, but you may not be able to sell as this price straight away.
+        </p>
+        <p className="faq-q">What does "Item (2)" mean?</p>
+        <p className="faq-a">
+          Same item, different route to get there. When an item shows up more than once, e.g. steel bars from buying ore
+          vs. mining it yourself, each strategy gets a number so you can tell them apart in the table and chart.
+        </p>
         <p className="faq-q">Is this realistic?</p>
         <p className="faq-a">
-          Partially — treat these numbers as a theoretical ceiling, not what you'll actually get. Profit does include
-          the GE's 2% sale tax and NPC tanning fees, but the numbers still assume 100% uptime: no banking trips, no
-          walking between spots, no breaks, and instant perfect clicks every action with zero reaction delay. They also
-          ignore buy/sell limits (a few thousand units per 4 hours per item) and price impact — buying or selling in
-          bulk moves the price away from the quoted figure, especially for low-volume items. Gathering rates assume a
-          good spot with no competition, and smelting assumes Iron is smelted with a ring of forging (100% success).
-          Cooking does account for burning: burn chance falls linearly with your Cooking level until the food's
-          stop-burn level (toggle cooking gauntlets in the levels panel), and a burnt attempt wastes the ingredients and
-          gives no xp. Real xp/hr and gp/hr will be lower, particularly for high-volume "Best GP" picks where you'd
-          exhaust the realistic market well before clearing an hour at the listed rate.
+          Not really. It's more as a theoretical study to compare trade-offs. Treat these numbers as a theoretical
+          ceiling, not what you'll actually get if you follow the advice. Profit does include the GE's 2% sale tax and
+          NPC tanning fees, but the numbers still assume 100% uptime: no banking trips, no walking between spots, no
+          breaks, and instant perfect clicks every action with zero reaction delay. They also ignore buy/sell limits and
+          price impact.
         </p>
       </details>
 

@@ -108,7 +108,7 @@ export interface EvaluatedStrategy extends Strategy {
   levelReqs: Partial<Record<Skill, number>>;  // max over the tree
   questReqs: string[];                        // distinct quests required anywhere in the tree
   sellPrice: number;                          // gp per output item (low price)
-  volume: number;                             // sell-side + buy-side trades of the output item in last 5 min
+  volume: number;                             // sell-side trades of the output item in last 5 min
   routeLabel: RouteLabel;
   cookSuccess: number;                        // success chance of the root action (1 unless burnable)
 }
