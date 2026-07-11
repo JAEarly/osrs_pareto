@@ -1,6 +1,7 @@
 import { createHashRouter, Link, NavLink, Outlet, RouterProvider } from 'react-router-dom';
 import { PRODUCTION_SKILLS, SKILL_LABEL } from './engine/model';
 import { PriceProvider } from './state/PriceContext';
+import { LevelsProvider } from './state/LevelsContext';
 import SummaryPage from './pages/SummaryPage';
 import ItemDetailPage from './pages/ItemDetailPage';
 import SkillPage from './pages/SkillPage';
@@ -42,8 +43,10 @@ const router = createHashRouter([
 
 export default function App() {
   return (
-    <PriceProvider>
-      <RouterProvider router={router} />
-    </PriceProvider>
+    <LevelsProvider>
+      <PriceProvider>
+        <RouterProvider router={router} />
+      </PriceProvider>
+    </LevelsProvider>
   );
 }

@@ -16,7 +16,7 @@ import { Scatter } from 'react-chartjs-2';
 import { ALL_ROUTES, ROUTE_COLOR } from '../engine/model';
 import { QueryResult, StrategyRow } from '../engine/query';
 import { iconUrl } from '../lib/prices';
-import { fmt } from '../lib/format';
+import { fmt, recipeNumbers } from '../lib/format';
 import type { TooltipModel } from 'chart.js';
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Legend, annotationPlugin);
@@ -42,6 +42,7 @@ export default function ParetoChart({ query, showNonPareto, nameToIcon }: Props)
 
   const { rows, front } = query;
   const frontRows = rows.filter(r => front.has(r.key));
+  const recipeNumber = recipeNumbers(rows);
 
   // Preload icons for all front items
   useEffect(() => {
@@ -168,7 +169,7 @@ export default function ParetoChart({ query, showNonPareto, nameToIcon }: Props)
             const r = pt.row;
             const color = ROUTE_COLOR[r.routeLabel];
             el.innerHTML = `
-              <div class="chart-tooltip-title">${pt.name}</div>
+              <div class="chart-tooltip-title">${pt.name} #${recipeNumber.get(r.key)}</div>
               <span class="badge" style="background:${color}26;color:${color}">${r.routeLabel}</span>
               <div class="chart-tooltip-line">Profit: ${fmt(r.profitPerHour)} gp/hr</div>
               <div class="chart-tooltip-line">XP: ${fmt(r.xpSel)} xp/hr</div>

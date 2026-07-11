@@ -22,7 +22,29 @@ const mine = gather('mine', 'Mine', 'mining');
 const fish = gather('fish', 'Catch', 'fishing');
 const chop = gather('chop', 'Chop', 'woodcutting');
 
+/**
+ * Zero-skill acquisition: combat drops, filling a container at a water
+ * source, etc. No xp, no level requirement, no assigned skill (so it won't
+ * show up on any skill-browse page). Not used for farming produce (e.g.
+ * Potato) — real growth-cycle timers don't fit this per-tick action model.
+ */
+function free(name: string, item: string, ticks: number): Recipe {
+  return {
+    id: `free:${item}`,
+    name,
+    inputs: [],
+    outputs: [{ item, qty: 1 }],
+    xp: {},
+    levels: {},
+    ticks,
+  };
+}
+
 export const GATHERING_RECIPES: Recipe[] = [
+  // Free (no skill, no xp)
+  free('Kill cow',            'Raw beef',        5),
+  free('Fill bowl of water',  'Bowl of water',   2),
+
   // Mining (rune pickaxe, good spot)
   mine('Copper ore',      1,  17.5,  3),
   mine('Tin ore',         1,  17.5,  3),

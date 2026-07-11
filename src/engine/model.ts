@@ -21,6 +21,17 @@ export const SKILL_LABEL: Record<Skill, string> = {
   woodcutting: 'Woodcutting',
 };
 
+export const SKILL_ICON: Record<Skill, string> = {
+  smithing:    'Smithing_icon.png',
+  cooking:     'Cooking_icon.png',
+  crafting:    'Crafting_icon.png',
+  fletching:   'Fletching_icon.png',
+  herblore:    'Herblore_icon.png',
+  mining:      'Mining_icon.png',
+  fishing:     'Fishing_icon.png',
+  woodcutting: 'Woodcutting_icon.png',
+};
+
 export const SKILL_COLOR: Record<Skill, string> = {
   smithing:    '#42a5f5',
   cooking:     '#ab47bc',
@@ -37,16 +48,30 @@ export interface ItemStack {
   qty: number;
 }
 
+/**
+ * Level-dependent failure chance for a cooking action. Burn chance falls
+ * linearly from `atOne` at level 1 to 0 at the stop-burn level; a burnt
+ * attempt takes the same ticks, consumes the inputs, and gives no xp.
+ * `stop: 100` marks food that still burns at 99 (e.g. sharks on a range).
+ */
+export interface BurnInfo {
+  stop: number;           // stop-burn level on a standard range
+  stopGauntlets?: number; // with cooking gauntlets; defaults to stop
+  atOne?: number;         // burn chance at level 1; default DEFAULT_BURN_AT_ONE
+}
+
 export interface Recipe {
   id: string;                              // unique, e.g. 'smith:Rune platebody'
   name: string;                            // action label, e.g. 'Smith rune platebody'
-  skill: Skill;                            // primary skill (grouping/color)
+  skill?: Skill;                           // primary skill (grouping/color); omit for free actions with no xp (e.g. combat drops, filling water)
   inputs: ItemStack[];                     // [] for gathering recipes
   outputs: ItemStack[];                    // usually length 1
   xp: Partial<Record<Skill, number>>;      // xp per action
   levels: Partial<Record<Skill, number>>;  // level requirements per skill
   ticks: number;                           // game ticks per action (0.6s each)
   fee?: number;                            // flat gp cost per action (e.g. tanning fee)
+  burn?: BurnInfo;                         // cooking burn chance; absent = never fails
+  quest?: string;                          // quest that must be completed to perform this action, e.g. 'Dwarf Cannon'
 }
 
 /** How to obtain some quantity of an item, per cycle of the root action. */
@@ -64,15 +89,14 @@ export interface Strategy {
   key: string; // canonical route string, unique per (item, route)
 }
 
-export type RouteLabel = 'Buy inputs' | 'Mixed' | 'Gather everything' | 'Gather & sell';
+export type RouteLabel = 'Only buy' | 'Buy or gather' | 'Gather everything';
 
-export const ALL_ROUTES: RouteLabel[] = ['Buy inputs', 'Mixed', 'Gather everything', 'Gather & sell'];
+export const ALL_ROUTES: RouteLabel[] = ['Only buy', 'Buy or gather', 'Gather everything'];
 
 export const ROUTE_COLOR: Record<RouteLabel, string> = {
-  'Buy inputs':        '#42a5f5',
-  'Mixed':             '#ff8a65',
+  'Only buy':          '#42a5f5',
+  'Buy or gather':    '#ff8a65',
   'Gather everything': '#66bb6a',
-  'Gather & sell':     '#8d6e63',
 };
 
 export interface EvaluatedStrategy extends Strategy {
@@ -82,9 +106,11 @@ export interface EvaluatedStrategy extends Strategy {
   profitPerHour: number;
   xpPerHour: Partial<Record<Skill, number>>;
   levelReqs: Partial<Record<Skill, number>>;  // max over the tree
+  questReqs: string[];                        // distinct quests required anywhere in the tree
   sellPrice: number;                          // gp per output item (low price)
-  volume: number;                             // sell-side trades in last 5 min
+  volume: number;                             // sell-side + buy-side trades of the output item in last 5 min
   routeLabel: RouteLabel;
+  cookSuccess: number;                        // success chance of the root action (1 unless burnable)
 }
 
 /** Sum xp/hr over the selected skills (unselected skills count zero). */

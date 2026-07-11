@@ -29,7 +29,7 @@ const latest = new Map<number, PriceInfo>();
 let id = 1;
 for (const name of [...names].sort()) {
   nameToId.set(name, id);
-  latest.set(id, { high: id * 31 + 7, low: id * 29 + 3, lowVolume: 50 });
+  latest.set(id, { high: id * 31 + 7, low: id * 29 + 3, lowVolume: 50, highVolume: 50 });
   id++;
 }
 
@@ -62,7 +62,7 @@ describe.each(['buy', 'smelt', 'mine'] as BarSource[])('source=%s', source => {
     const strategy = strategies.find(s => s.key === key);
     expect(strategy, `strategy ${key} should exist`).toBeDefined();
 
-    const [evaluated] = evaluateStrategies([strategy!], nameToId, latest);
+    const [evaluated] = evaluateStrategies([strategy!], nameToId, latest, { cookingLevel: 99, gauntlets: false });
     expect(evaluated).toBeDefined();
 
     // The new engine applies the 2% GE sale tax, which the legacy code did

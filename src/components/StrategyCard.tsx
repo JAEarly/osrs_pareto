@@ -1,5 +1,6 @@
 import { EvaluatedStrategy, ROUTE_COLOR, SKILL_COLOR, SKILL_LABEL, Skill } from "../engine/model";
 import { TICKS_PER_HOUR, shoppingList, stepList } from "../engine/evaluate";
+import { useEvalContext } from "../state/LevelsContext";
 import { iconUrl, itemWikiUrl, PriceInfo } from "../lib/prices";
 import { fmt } from "../lib/format";
 
@@ -27,14 +28,17 @@ function ItemLabel({ name, nameToId }: { name: string; nameToId: Map<string, num
 }
 
 export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, userLevels, locked }: Props) {
+  const evalCtx = useEvalContext();
   const routeColor = ROUTE_COLOR[strategy.routeLabel];
   const cyclesPerHour = TICKS_PER_HOUR / strategy.cycleTicks;
-  const steps = stepList(strategy);
-  const shopping = shoppingList(strategy, nameToId, latest);
+  const steps = stepList(strategy, evalCtx);
+  const shopping = shoppingList(strategy, nameToId, latest, evalCtx);
   const feePerCycle = steps.reduce((sum, s) => sum + (s.recipe.fee ?? 0) * s.runs, 0);
+  // Expected sellable output per cycle — the root action's burns are lost.
   const outQty =
     (strategy.root.recipe.outputs.find((o) => o.item === strategy.targetItem)?.qty ?? 1) *
-    strategy.root.runs;
+    strategy.root.runs *
+    strategy.cookSuccess;
 
   const xpEntries = Object.entries(strategy.xpPerHour) as [Skill, number][];
   const levelEntries = Object.entries(strategy.levelReqs) as [Skill, number][];
@@ -116,8 +120,9 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
                   <span className="muted">
                     (
                     {(Object.entries(step.recipe.xp) as [Skill, number][])
-                      .map(([skill, xp]) => `${fmtQty(xp * step.runs)} ${SKILL_LABEL[skill]} xp`)
+                      .map(([skill, xp]) => `${fmtQty(xp * step.runs * step.success)} ${SKILL_LABEL[skill]} xp`)
                       .join(", ")}
+                    {step.success < 1 ? ` · ${Math.round(step.success * 100)}% success` : ""}
                     )
                   </span>
                 </span>
@@ -137,6 +142,7 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
             <span>
               Sell {fmtQty(outQty)}x <ItemLabel name={strategy.targetItem} nameToId={nameToId} /> @{" "}
               {fmt(strategy.sellPrice)} gp = {fmt(strategy.cycleRevenue)} gp/cycle after 2% GE tax
+              {strategy.cookSuccess < 1 ? ` (expected — ${Math.round(strategy.cookSuccess * 100)}% cook success)` : ""}
             </span>
           </li>
         </ol>

@@ -2,7 +2,7 @@
 // attach the selected-skill xp sum, and compute the global Pareto front.
 
 import { EvaluatedStrategy, RouteLabel, Skill, selectedXp } from './model';
-import { LOW_VOLUME_THRESHOLD, meetsLevels } from './evaluate';
+import { LOW_VOLUME_THRESHOLD, meetsLevels, meetsQuests } from './evaluate';
 import { paretoFront } from './pareto';
 
 export interface StrategyRow extends EvaluatedStrategy {
@@ -15,6 +15,7 @@ export interface QueryOptions {
   selectedSkills: ReadonlySet<Skill>;
   enabledRoutes: ReadonlySet<RouteLabel>;
   includeLowVolume: boolean;
+  completedQuests: ReadonlySet<string>;
 }
 
 export interface QueryResult {
@@ -32,11 +33,23 @@ export function queryStrategies(
   const trainsAllSelected = (s: EvaluatedStrategy) =>
     [...opts.selectedSkills].every(skill => (s.xpPerHour[skill] ?? 0) > 0);
 
+  // With exactly one skill selected, that skill must be the *final* step
+  // (the root action) — otherwise it's an upstream gather feeding a craft
+  // in a different skill (e.g. chopping logs to fletch headless arrows
+  // isn't really "woodcutting"), which misrepresents the single skill.
+  const finalStepMatchesSingleSelection = (s: EvaluatedStrategy) => {
+    if (opts.selectedSkills.size !== 1) return true;
+    const [only] = opts.selectedSkills;
+    return s.root.recipe.skill === only;
+  };
+
   const rows = evaluated
     .filter(s => meetsLevels(s.levelReqs, opts.userLevels))
+    .filter(s => meetsQuests(s.questReqs, opts.completedQuests))
     .filter(s => opts.enabledRoutes.has(s.routeLabel))
     .filter(s => opts.includeLowVolume || s.volume >= LOW_VOLUME_THRESHOLD)
     .filter(trainsAllSelected)
+    .filter(finalStepMatchesSingleSelection)
     .map(s => ({ ...s, xpSel: selectedXp(s, opts.selectedSkills) }))
     .filter(s => s.xpSel > 0);
 

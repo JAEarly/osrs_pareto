@@ -5,6 +5,7 @@ import { enumerateAllStrategies } from './enumerate';
 import { evaluateStrategies } from './evaluate';
 import { queryStrategies } from './query';
 import { PriceInfo } from '../lib/prices';
+import { ALL_QUESTS } from '../data';
 
 // Synthetic prices covering every item in the data set.
 const nameToId = new Map<string, number>();
@@ -15,12 +16,15 @@ const latest = new Map<number, PriceInfo>();
   let id = 1;
   for (const name of [...names].sort()) {
     nameToId.set(name, id);
-    latest.set(id, { high: 100, low: 90, lowVolume: 50 });
+    latest.set(id, { high: 100, low: 90, lowVolume: 50, highVolume: 50 });
     id++;
   }
 }
 
-const evaluated = evaluateStrategies(enumerateAllStrategies(ALL_RECIPES), nameToId, latest);
+const evaluated = evaluateStrategies(enumerateAllStrategies(ALL_RECIPES), nameToId, latest, {
+  cookingLevel: 99,
+  gauntlets: false,
+});
 const maxLevels = Object.fromEntries(ALL_SKILLS.map(s => [s, 99])) as Record<Skill, number>;
 
 function query(skills: Skill[]) {
@@ -29,6 +33,7 @@ function query(skills: Skill[]) {
     selectedSkills: new Set(skills),
     enabledRoutes: new Set(ALL_ROUTES),
     includeLowVolume: true,
+    completedQuests: new Set(ALL_QUESTS),
   });
 }
 

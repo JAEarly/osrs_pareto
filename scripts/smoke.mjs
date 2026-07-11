@@ -20,19 +20,22 @@ await page.waitForSelector('.results-table tbody tr');
 const rowCount = await page.$$eval('.results-table tbody tr', rs => rs.length);
 console.log('table rows (pareto only):', rowCount);
 
-// Toggle a couple of skills: count xp towards cooking only
-const labels = await page.$$('.checkbox-label');
-// uncheck all production skills except cooking via label text
-for (const text of ['Smithing', 'Crafting', 'Fletching', 'Herblore']) {
-  await page.click(`label.checkbox-label:has-text("${text}") >> input`, { force: true });
+// Count xp towards cooking only: add Cooking, then drop the default Smithing
+// (at least one skill must stay selected, so add before removing). Scoped to
+// .controls so the levels panel's "Cooking gauntlets" toggle doesn't match.
+for (const text of ['Cooking', 'Smithing']) {
+  await page.click(`.controls label.checkbox-label:has-text("${text}") >> input`, { force: true });
 }
 await page.waitForTimeout(300);
 const picks2 = await page.$$eval('.best-pick-card .best-pick-name', els => els.map(e => e.textContent.trim()));
 console.log('cooking-only picks:', picks2.join(' | '));
 await page.screenshot({ path: `${shots}/summary-cooking.png`, fullPage: true });
 
-// Item detail page via first best pick link
+// Item detail page via first best pick link; strategy cards live behind
+// expandable table rows now, so open the first row.
 await page.click('.best-pick-card .best-pick-name a');
+await page.waitForSelector('.results-table tbody tr', { timeout: 15000 });
+await page.click('.results-table tbody tr');
 await page.waitForSelector('.strategy-card', { timeout: 15000 });
 const stratCount = await page.$$eval('.strategy-card', els => els.length);
 const heading = await page.$eval('.item-detail-title h2', e => e.textContent);

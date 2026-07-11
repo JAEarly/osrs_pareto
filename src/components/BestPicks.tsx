@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ROUTE_COLOR } from "../engine/model";
 import { gatherList, saleTaxPerItem, shoppingList } from "../engine/evaluate";
 import { QueryResult, StrategyRow, bestPicks } from "../engine/query";
-import { Objective, OBJECTIVE_LABEL } from "../state/useQueryState";
+import { useEvalContext } from "../state/LevelsContext";
 import { iconUrl, itemWikiUrl, PriceInfo } from "../lib/prices";
 import { fmt } from "../lib/format";
 import { heatColor, gpHeatColor } from "../lib/color";
@@ -12,7 +12,7 @@ interface Props {
   nameToIcon: Map<string, string>;
   nameToId: Map<string, number>;
   latest: Map<number, PriceInfo>;
-  objective: Objective;
+  itemDisplayName: Map<string, string>;
 }
 
 function ItemLabel({ name, nameToId }: { name: string; nameToId: Map<string, number> }) {
@@ -33,7 +33,8 @@ function LineIcon({ name, nameToIcon }: { name: string; nameToIcon: Map<string, 
 
 const fmtQty = (qty: number) => (Number.isInteger(qty) ? String(qty) : qty.toFixed(1));
 
-export default function BestPicks({ query, nameToIcon, nameToId, latest, objective }: Props) {
+export default function BestPicks({ query, nameToIcon, nameToId, latest, itemDisplayName }: Props) {
+  const evalCtx = useEvalContext();
   const picks = bestPicks(query);
   if (picks.length === 0) return null;
 
@@ -45,17 +46,19 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest, objecti
 
   function TradeLines({ row }: { row: StrategyRow }) {
     const outQty =
-      (row.root.recipe.outputs.find((o) => o.item === row.targetItem)?.qty ?? 1) * row.root.runs;
+      (row.root.recipe.outputs.find((o) => o.item === row.targetItem)?.qty ?? 1) *
+      row.root.runs *
+      row.cookSuccess;
     return (
       <div className="best-pick-trade">
-        {shoppingList(row, nameToId, latest).map((line) => (
+        {shoppingList(row, nameToId, latest, evalCtx).map((line) => (
           <div key={line.item} className="best-pick-trade-line">
             <LineIcon name={line.item} nameToIcon={nameToIcon} />
             Buy {fmtQty(line.qty)}x <ItemLabel name={line.item} nameToId={nameToId} /> @ {fmt(line.unitPrice)} gp
             {line.qty > 1 ? " each" : ""}
           </div>
         ))}
-        {gatherList(row).map((line) => (
+        {gatherList(row, evalCtx).map((line) => (
           <div key={line.item} className="best-pick-trade-line">
             <LineIcon name={line.item} nameToIcon={nameToIcon} />
             Gather {fmtQty(line.qty)}x <ItemLabel name={line.item} nameToId={nameToId} />
@@ -79,9 +82,8 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest, objecti
         const xpNorm = row.xpSel / (maxXp || 1);
         const gpNorm = (row.profitPerHour - minProfit) / pRange;
         const routeColor = ROUTE_COLOR[row.routeLabel];
-        const highlighted = label === OBJECTIVE_LABEL[objective];
         return (
-          <div key={label} className={`best-pick-card${highlighted ? " highlighted" : ""}`}>
+          <div key={label} className="best-pick-card">
             <div className="best-pick-label">{label}</div>
             <span className="badge" style={{ background: `${routeColor}26`, color: routeColor }}>
               {row.routeLabel}
@@ -91,7 +93,7 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest, objecti
             )}
             <div className="best-pick-name">
               <Link className="wiki-link" to={`/item/${encodeURIComponent(row.targetItem)}`}>
-                {row.targetItem}
+                {itemDisplayName.get(row.key) ?? row.targetItem}
               </Link>
             </div>
             <div className="best-pick-stats">

@@ -15,7 +15,7 @@ const TIER_XP_PER_BAR: Record<string, number> = {
 /** Anvil action: bars -> item, 5 ticks. */
 function smith(
   name: string, bar: string, barCount: number, level: number,
-  outputQty = 1, xpOverride?: number,
+  outputQty = 1, xpOverride?: number, quest?: string,
 ): Recipe {
   return {
     id: `smith:${name}`,
@@ -26,6 +26,7 @@ function smith(
     xp: { smithing: xpOverride ?? barCount * (TIER_XP_PER_BAR[bar] ?? 0) },
     levels: { smithing: level },
     ticks: 5,
+    quest,
   };
 }
 
@@ -67,7 +68,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Bronze med helm',       B, 1,  3),
   smith('Bronze bolts (unf)',    B, 1,  3, 10),
   smith('Bronze sword',          B, 1,  4),
-  smith('Bronze dart tip',       B, 1,  4, 10),
+  smith('Bronze dart tip',       B, 1,  4, 10, undefined, 'The Tourist Trap'),
   smith('Bronze nails',          B, 1,  4, 15),
   smith('Bronze scimitar',       B, 2,  5),
   smith('Bronze arrowtips',      B, 1,  5, 15),
@@ -95,7 +96,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Iron med helm',         I, 1, 18),
   smith('Iron bolts (unf)',      I, 1, 18, 10),
   smith('Iron sword',            I, 1, 19),
-  smith('Iron dart tip',         I, 1, 19, 10),
+  smith('Iron dart tip',         I, 1, 19, 10, undefined, 'The Tourist Trap'),
   smith('Iron nails',            I, 1, 19, 15),
   smith('Iron scimitar',         I, 2, 20),
   smith('Iron arrowtips',        I, 1, 20, 15),
@@ -124,10 +125,10 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Steel bolts (unf)',     S, 1, 33, 10),
   smith('Steel sword',           S, 1, 34),
   smith('Steel nails',           S, 1, 34, 15),
-  smith('Steel dart tip',        S, 1, 34, 10),
+  smith('Steel dart tip',        S, 1, 34, 10, undefined, 'The Tourist Trap'),
   smith('Steel scimitar',        S, 2, 35),
   smith('Steel arrowtips',       S, 1, 35, 15),
-  smith('Steel cannonball',      S, 1, 35,  4, 25.6), // xp override: 25.6 total per action
+  smith('Steel cannonball',      S, 1, 35,  4, 25.6, 'Dwarf Cannon'), // xp override: 25.6 total per action
   smith('Steel limbs',           S, 1, 36),
   smith('Steel longsword',       S, 2, 36),
   smith('Steel javelin tips',    S, 1, 36,  5),
@@ -154,7 +155,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Mithril bolts (unf)',   M, 1, 53, 10),
   smith('Mithril sword',         M, 1, 54),
   smith('Mithril nails',         M, 1, 54, 15),
-  smith('Mithril dart tip',      M, 1, 54, 10),
+  smith('Mithril dart tip',      M, 1, 54, 10, undefined, 'The Tourist Trap'),
   smith('Mithril scimitar',      M, 2, 55),
   smith('Mithril arrowtips',     M, 1, 55, 15),
   smith('Mithril limbs',         M, 1, 56),
@@ -164,7 +165,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Mithril knife',         M, 1, 57,  5),
   smith('Mithril sq shield',     M, 2, 58),
   smith('Mithril warhammer',     M, 3, 59),
-  smith('Mith grapple tip',      M, 1, 59),
+  smith('Mith grapple tip',      M, 1, 59, 1, undefined, 'Family Crest'),
   smith('Mithril battleaxe',     M, 3, 60),
   smith('Mithril chainbody',     M, 3, 61),
   smith('Mithril kiteshield',    M, 3, 62),
@@ -182,7 +183,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Adamant bolts(unf)',    A, 1, 73, 10), // no space before (unf) — GE name
   smith('Adamant sword',         A, 1, 74),
   smith('Adamantite nails',      A, 1, 74, 15),
-  smith('Adamant dart tip',      A, 1, 74, 10),
+  smith('Adamant dart tip',      A, 1, 74, 10, undefined, 'The Tourist Trap'),
   smith('Adamant scimitar',      A, 2, 75),
   smith('Adamant arrowtips',     A, 1, 75, 15),
   smith('Adamantite limbs',      A, 1, 76),
@@ -209,7 +210,7 @@ export const SMITHING_RECIPES: Recipe[] = [
   smith('Runite bolts (unf)',    R, 1, 88, 10),
   smith('Rune sword',            R, 1, 89),
   smith('Rune nails',            R, 1, 89, 15),
-  smith('Rune dart tip',         R, 1, 89, 10),
+  smith('Rune dart tip',         R, 1, 89, 10, undefined, 'The Tourist Trap'),
   smith('Rune scimitar',         R, 2, 90),
   smith('Rune arrowtips',        R, 1, 90, 15),
   smith('Rune longsword',        R, 2, 91),

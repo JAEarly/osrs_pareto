@@ -3,13 +3,17 @@
 
 import {
   Acquisition,
+  ActionNode,
   EvaluatedStrategy,
   Recipe,
   RouteLabel,
   Skill,
   Strategy,
 } from './model';
+import { cookSuccess, EvalContext } from './burn';
 import { PriceInfo } from '../lib/prices';
+
+export type { EvalContext } from './burn';
 
 export const TICKS_PER_HOUR = 6000; // 3600s / 0.6s per tick
 
@@ -20,56 +24,76 @@ export function saleTaxPerItem(price: number): number {
   return Math.floor(price * GE_TAX_RATE);
 }
 
-/** Items with fewer than this many low-price (sell-side) trades in the last 5 minutes are hard to sell at the listed price. */
+/** Items with fewer than this many combined instant-buy/instant-sell trades in the last 5 minutes are hard to trade at the listed price. */
 export const LOW_VOLUME_THRESHOLD = 10;
 
-interface Accum {
-  ticks: number;
-  cost: number;
-  xp: Partial<Record<Skill, number>>;
-  levels: Partial<Record<Skill, number>>;
-  hasBuy: boolean;
-  hasGather: boolean;
-}
-
-/** Walk the tree; returns false if a bought input has no GE price. */
-function accumulate(
-  node: Acquisition,
-  acc: Accum,
-  nameToId: Map<string, number>,
-  latest: Map<number, PriceInfo>,
-): boolean {
-  if (node.kind === 'buy') {
-    const id = nameToId.get(node.item);
-    const price = id != null ? latest.get(id)?.high : undefined;
-    if (price == null) return false;
-    acc.cost += price * node.qty;
-    acc.hasBuy = true;
-    return true;
-  }
-
-  acc.ticks += node.recipe.ticks * node.runs;
-  if (node.recipe.fee) acc.cost += node.recipe.fee * node.runs;
-  for (const [skill, xp] of Object.entries(node.recipe.xp) as [Skill, number][]) {
-    acc.xp[skill] = (acc.xp[skill] ?? 0) + xp * node.runs;
-  }
-  for (const [skill, lvl] of Object.entries(node.recipe.levels) as [Skill, number][]) {
-    acc.levels[skill] = Math.max(acc.levels[skill] ?? 1, lvl);
-  }
-  if (node.kind === 'gather') {
-    acc.hasGather = true;
-    return true;
-  }
-  return node.inputs.every(input => accumulate(input, acc, nameToId, latest));
+/**
+ * Walk a strategy tree applying burn expected values. `visit` receives every
+ * node with its scale factor: for action nodes the expected attempts per
+ * cycle, for buy leaves the multiplier on the stored qty. An intermediate
+ * burnable cook is re-attempted until its parent's demand is met (attempts =
+ * runs / success); the root is a single attempt whose output scales down
+ * instead, so both framings agree per cycle. Pre-order: parent before inputs.
+ */
+export function walkExpected(
+  root: ActionNode,
+  ctx: EvalContext,
+  visit: (node: Acquisition, factor: number, success: number) => void,
+): void {
+  const walk = (node: Acquisition, mult: number, isRoot: boolean) => {
+    if (node.kind === 'buy') {
+      visit(node, mult, 1);
+      return;
+    }
+    const success = cookSuccess(node.recipe, ctx);
+    const attempts = isRoot ? node.runs * mult : (node.runs * mult) / success;
+    visit(node, attempts, success);
+    if (node.kind === 'craft') {
+      for (const input of node.inputs) walk(input, attempts / node.runs, false);
+    }
+  };
+  walk(root, 1, true);
 }
 
 export function evaluateStrategy(
   strategy: Strategy,
   nameToId: Map<string, number>,
   latest: Map<number, PriceInfo>,
+  ctx: EvalContext,
 ): EvaluatedStrategy | null {
-  const acc: Accum = { ticks: 0, cost: 0, xp: {}, levels: {}, hasBuy: false, hasGather: false };
-  if (!accumulate(strategy.root, acc, nameToId, latest)) return null;
+  let ticks = 0;
+  let cost = 0;
+  const xp: Partial<Record<Skill, number>> = {};
+  const levels: Partial<Record<Skill, number>> = {};
+  const quests = new Set<string>();
+  let hasBuy = false;
+  let hasGather = false;
+  let priced = true; // false once a bought input has no GE price
+
+  walkExpected(strategy.root, ctx, (node, factor, success) => {
+    if (node.kind === 'buy') {
+      const id = nameToId.get(node.item);
+      const price = id != null ? latest.get(id)?.high : undefined;
+      if (price == null) {
+        priced = false;
+        return;
+      }
+      cost += price * node.qty * factor;
+      hasBuy = true;
+      return;
+    }
+    ticks += node.recipe.ticks * factor;
+    if (node.recipe.fee) cost += node.recipe.fee * factor;
+    for (const [skill, amount] of Object.entries(node.recipe.xp) as [Skill, number][]) {
+      xp[skill] = (xp[skill] ?? 0) + amount * factor * success; // burnt attempts give no xp
+    }
+    for (const [skill, lvl] of Object.entries(node.recipe.levels) as [Skill, number][]) {
+      levels[skill] = Math.max(levels[skill] ?? 1, lvl);
+    }
+    if (node.recipe.quest) quests.add(node.recipe.quest);
+    if (node.kind === 'gather') hasGather = true;
+  });
+  if (!priced) return null;
 
   const itemId = nameToId.get(strategy.targetItem);
   const itemInfo = itemId != null ? latest.get(itemId) : undefined;
@@ -78,30 +102,33 @@ export function evaluateStrategy(
 
   const outQty =
     strategy.root.recipe.outputs.find(o => o.item === strategy.targetItem)?.qty ?? 0;
+  const rootSuccess = cookSuccess(strategy.root.recipe, ctx);
   const netPerItem = sellPrice - saleTaxPerItem(sellPrice);
-  const cycleRevenue = netPerItem * outQty * strategy.root.runs;
-  const cyclesPerHour = TICKS_PER_HOUR / acc.ticks;
+  const cycleRevenue = netPerItem * outQty * strategy.root.runs * rootSuccess;
+  const cyclesPerHour = TICKS_PER_HOUR / ticks;
 
   const xpPerHour: Partial<Record<Skill, number>> = {};
-  for (const [skill, xp] of Object.entries(acc.xp) as [Skill, number][]) {
-    xpPerHour[skill] = xp * cyclesPerHour;
+  for (const [skill, amount] of Object.entries(xp) as [Skill, number][]) {
+    xpPerHour[skill] = amount * cyclesPerHour;
   }
 
-  const routeLabel: RouteLabel = acc.hasBuy
-    ? (acc.hasGather ? 'Mixed' : 'Buy inputs')
-    : (strategy.root.kind === 'gather' ? 'Gather & sell' : 'Gather everything');
+  const routeLabel: RouteLabel = hasBuy
+    ? (hasGather ? 'Buy or gather' : 'Only buy')
+    : 'Gather everything';
 
   return {
     ...strategy,
-    cycleTicks: acc.ticks,
-    cycleCost: acc.cost,
+    cycleTicks: ticks,
+    cycleCost: cost,
     cycleRevenue,
-    profitPerHour: (cycleRevenue - acc.cost) * cyclesPerHour,
+    profitPerHour: (cycleRevenue - cost) * cyclesPerHour,
     xpPerHour,
-    levelReqs: acc.levels,
+    levelReqs: levels,
+    questReqs: [...quests],
     sellPrice,
-    volume: itemInfo.lowVolume,
+    volume: itemInfo.lowVolume + itemInfo.highVolume,
     routeLabel,
+    cookSuccess: rootSuccess,
   };
 }
 
@@ -109,10 +136,11 @@ export function evaluateStrategies(
   strategies: Strategy[],
   nameToId: Map<string, number>,
   latest: Map<number, PriceInfo>,
+  ctx: EvalContext,
 ): EvaluatedStrategy[] {
   const results: EvaluatedStrategy[] = [];
   for (const s of strategies) {
-    const evaluated = evaluateStrategy(s, nameToId, latest);
+    const evaluated = evaluateStrategy(s, nameToId, latest, ctx);
     if (evaluated) results.push(evaluated);
   }
   return results;
@@ -128,6 +156,14 @@ export function meetsLevels(
   );
 }
 
+/** A strategy is available iff every quest its tree requires is marked completed. */
+export function meetsQuests(
+  reqs: string[],
+  completedQuests: ReadonlySet<string>,
+): boolean {
+  return reqs.every(q => completedQuests.has(q));
+}
+
 export interface ShoppingLine {
   item: string;
   qty: number;       // per cycle
@@ -136,26 +172,30 @@ export interface ShoppingLine {
 
 export interface Step {
   recipe: Recipe;
-  runs: number; // per cycle
+  runs: number;    // expected attempts per cycle (includes re-cooks after burns)
+  success: number; // success chance of one attempt (1 unless burnable)
 }
 
 /** Ordered action list for a strategy: gather/craft leaves first, final action last. */
-export function stepList(strategy: Strategy): Step[] {
+export function stepList(strategy: Strategy, ctx: EvalContext): Step[] {
+  const visited: { node: Extract<Acquisition, { kind: 'craft' | 'gather' }>; factor: number; success: number }[] = [];
+  walkExpected(strategy.root, ctx, (node, factor, success) => {
+    if (node.kind !== 'buy') visited.push({ node, factor, success });
+  });
+  // walkExpected is pre-order (root first); reversing puts every action after
+  // the actions that produce its inputs.
   const steps: Step[] = [];
   const byRecipe = new Map<string, Step>();
-  const walk = (node: Acquisition) => {
-    if (node.kind === 'buy') return;
-    if (node.kind === 'craft') node.inputs.forEach(walk);
+  for (const { node, factor, success } of visited.reverse()) {
     const existing = byRecipe.get(node.recipe.id);
     if (existing) {
-      existing.runs += node.runs;
+      existing.runs += factor;
     } else {
-      const step = { recipe: node.recipe, runs: node.runs };
+      const step = { recipe: node.recipe, runs: factor, success };
       byRecipe.set(node.recipe.id, step);
       steps.push(step);
     }
-  };
-  walk(strategy.root);
+  }
   return steps;
 }
 
@@ -165,22 +205,17 @@ export interface GatherLine {
 }
 
 /** Aggregated gather nodes of a strategy — what you collect yourself per cycle. */
-export function gatherList(strategy: Strategy): GatherLine[] {
+export function gatherList(strategy: Strategy, ctx: EvalContext): GatherLine[] {
   const lines = new Map<string, GatherLine>();
-  const walk = (node: Acquisition) => {
-    if (node.kind === 'buy') return;
-    if (node.kind === 'gather') {
-      for (const out of node.recipe.outputs) {
-        const qty = out.qty * node.runs;
-        const line = lines.get(out.item);
-        if (line) line.qty += qty;
-        else lines.set(out.item, { item: out.item, qty });
-      }
-      return;
+  walkExpected(strategy.root, ctx, (node, factor) => {
+    if (node.kind !== 'gather') return;
+    for (const out of node.recipe.outputs) {
+      const qty = out.qty * factor;
+      const line = lines.get(out.item);
+      if (line) line.qty += qty;
+      else lines.set(out.item, { item: out.item, qty });
     }
-    node.inputs.forEach(walk);
-  };
-  walk(strategy.root);
+  });
   return [...lines.values()];
 }
 
@@ -189,19 +224,17 @@ export function shoppingList(
   strategy: Strategy,
   nameToId: Map<string, number>,
   latest: Map<number, PriceInfo>,
+  ctx: EvalContext,
 ): ShoppingLine[] {
   const lines = new Map<string, ShoppingLine>();
-  const walk = (node: Acquisition) => {
-    if (node.kind === 'buy') {
-      const id = nameToId.get(node.item);
-      const price = id != null ? latest.get(id)?.high ?? 0 : 0;
-      const line = lines.get(node.item);
-      if (line) line.qty += node.qty;
-      else lines.set(node.item, { item: node.item, qty: node.qty, unitPrice: price });
-      return;
-    }
-    if (node.kind === 'craft') node.inputs.forEach(walk);
-  };
-  walk(strategy.root);
+  walkExpected(strategy.root, ctx, (node, factor) => {
+    if (node.kind !== 'buy') return;
+    const id = nameToId.get(node.item);
+    const price = id != null ? latest.get(id)?.high ?? 0 : 0;
+    const qty = node.qty * factor;
+    const line = lines.get(node.item);
+    if (line) line.qty += qty;
+    else lines.set(node.item, { item: node.item, qty, unitPrice: price });
+  });
   return [...lines.values()];
 }

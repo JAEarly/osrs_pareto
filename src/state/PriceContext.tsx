@@ -14,8 +14,10 @@ import { ALL_RECIPES } from '../data';
 import { EvaluatedStrategy } from '../engine/model';
 import { enumerateAllStrategies } from '../engine/enumerate';
 import { evaluateStrategies } from '../engine/evaluate';
+import { useEvalContext } from './LevelsContext';
 
 // Enumeration is price- and level-independent: once per app load.
+// (Evaluation is not — cooking burn depends on level + gauntlets.)
 export const ALL_STRATEGIES = enumerateAllStrategies(ALL_RECIPES);
 
 interface PriceState {
@@ -92,9 +94,10 @@ export function PriceProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [autoRefresh, refreshPrices]);
 
+  const evalCtx = useEvalContext();
   const evaluated = useMemo(
-    () => (maps && latest ? evaluateStrategies(ALL_STRATEGIES, maps.nameToId, latest) : []),
-    [maps, latest],
+    () => (maps && latest ? evaluateStrategies(ALL_STRATEGIES, maps.nameToId, latest, evalCtx) : []),
+    [maps, latest, evalCtx],
   );
 
   const value: PriceState = useMemo(

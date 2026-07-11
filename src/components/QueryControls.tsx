@@ -1,21 +1,17 @@
 import { useState } from "react";
-import {
-  ALL_ROUTES,
-  ALL_SKILLS,
-  ROUTE_COLOR,
-  RouteLabel,
-  SKILL_COLOR,
-  SKILL_LABEL,
-  Skill,
-} from "../engine/model";
-import { Objective, OBJECTIVE_LABEL, QueryState } from "../state/useQueryState";
+import { ALL_ROUTES, ALL_SKILLS, ROUTE_COLOR, RouteLabel, SKILL_ICON, SKILL_LABEL, Skill } from "../engine/model";
+import { QueryState } from "../state/useQueryState";
+import { useCookingGauntlets } from "../state/LevelsContext";
 import { fetchPlayerLevels } from "../lib/hiscores";
+import { iconUrl } from "../lib/prices";
+import { QUEST_ITEMS } from "../data";
 
 interface Props {
   query: QueryState;
   levels: Record<Skill, number>;
-  onLevel: (skill: Skill, level: number) => void;
   onSetAllLevels: (levels: Partial<Record<Skill, number>>) => void;
+  completedQuests: Set<string>;
+  onToggleQuest: (quest: string) => void;
   onRefresh: () => void;
   refreshing: boolean;
   autoRefresh: boolean;
@@ -78,86 +74,51 @@ function UsernameLookup({ onSetAllLevels }: { onSetAllLevels: Props["onSetAllLev
   );
 }
 
-const OBJECTIVES: Objective[] = ["xp", "balanced", "gp"];
-
 export default function QueryControls({
   query,
   levels,
-  onLevel,
   onSetAllLevels,
+  completedQuests,
+  onToggleQuest,
   onRefresh,
   refreshing,
   autoRefresh,
   onToggleAutoRefresh,
   autoRefreshSecondsLeft,
 }: Props) {
+  const [gauntlets, toggleGauntlets] = useCookingGauntlets();
   return (
     <div className="query-controls">
-      <details className="levels-panel">
-        <summary className="control-label">
-          Your levels{" "}
-          <span className="levels-summary">
-            {ALL_SKILLS.filter((s) => levels[s] < 99)
-              .map((s) => `${SKILL_LABEL[s]} ${levels[s]}`)
-              .join(", ") || "all 99"}
-          </span>
-        </summary>
-        <UsernameLookup onSetAllLevels={onSetAllLevels} />
-        <div className="levels-grid">
-          {ALL_SKILLS.map((skill) => (
-            <label key={skill} className="level-cell">
-              <span style={{ color: SKILL_COLOR[skill] }}>{SKILL_LABEL[skill]}</span>
-              <input
-                type="number"
-                min={1}
-                max={99}
-                value={levels[skill]}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (!isNaN(v) && e.target.value !== "") onLevel(skill, v);
-                }}
-              />
-            </label>
-          ))}
-        </div>
-      </details>
-
       <div className="controls">
         <div className="control-group">
-          <span className="control-label">Count XP towards</span>
-          <div className="checkbox-group">
-            {ALL_SKILLS.map((skill) => (
-              <label key={skill} className="checkbox-label" style={{ color: SKILL_COLOR[skill] }}>
-                <input
-                  type="checkbox"
-                  checked={query.selectedSkills.has(skill)}
-                  onChange={() => query.toggleSkill(skill)}
-                />
-                {SKILL_LABEL[skill]}
-              </label>
-            ))}
+          <span className="control-label">My username is</span>
+          <UsernameLookup onSetAllLevels={onSetAllLevels} />
+        </div>
+
+        <div className="control-group">
+          <span className="control-label">I want to train</span>
+          <div className="skill-icon-group">
+            {ALL_SKILLS.map((skill) => {
+              const selected = query.selectedSkills.has(skill);
+              return (
+                <button
+                  key={skill}
+                  type="button"
+                  className={`skill-icon-btn${selected ? " selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() => query.toggleSkill(skill)}
+                >
+                  <img src={iconUrl(SKILL_ICON[skill])} alt="" width={60} height={60} />
+                  <span className="skill-icon-label">{SKILL_LABEL[skill]}</span>
+                  <span className="skill-icon-level">{levels[skill]}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="control-group">
-          <span className="control-label">Objective</span>
-          <div className="checkbox-group">
-            {OBJECTIVES.map((o) => (
-              <label key={o} className="checkbox-label">
-                <input
-                  type="radio"
-                  name="objective"
-                  checked={query.objective === o}
-                  onChange={() => query.setObjective(o)}
-                />
-                {OBJECTIVE_LABEL[o]}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">Routes</span>
+          <span className="control-label">To get materials I want to</span>
           <div className="checkbox-group">
             {ALL_ROUTES.map((route: RouteLabel) => (
               <label key={route} className="checkbox-label" style={{ color: ROUTE_COLOR[route] }}>
@@ -173,8 +134,24 @@ export default function QueryControls({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Options</span>
+          <span className="control-label">Quests completed</span>
           <div className="checkbox-group">
+            <label className="checkbox-label gauntlets-toggle">
+              <input type="checkbox" checked={gauntlets} onChange={toggleGauntlets} />
+              Cooking gauntlets (lowers burn levels for some foods)
+            </label>
+            {Object.entries(QUEST_ITEMS).map(([quest, items]) => (
+              <label key={quest} className="checkbox-label" title={items.join(", ")}>
+                <input type="checkbox" checked={completedQuests.has(quest)} onChange={() => onToggleQuest(quest)} />
+                {quest} ({items.join(", ")})
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="control-group">
+          <span className="control-label">Options</span>
+          <div className="checkbox-group options-row">
             <label className="checkbox-label">
               <input type="checkbox" checked={query.showNonPareto} onChange={query.toggleNonPareto} />
               Show non-Pareto
@@ -183,21 +160,16 @@ export default function QueryControls({
               <input type="checkbox" checked={query.showLowVolume} onChange={query.toggleLowVolume} />
               Allow low-volume
             </label>
-          </div>
-        </div>
-
-        <div className="control-group controls-rhs">
-          <button type="button" className="refresh-btn" onClick={onRefresh} disabled={refreshing}>
-            {refreshing ? "Refreshing…" : "Refresh"}
-          </button>
-          <div className="auto-refresh-row">
             <label className="checkbox-label">
               <input type="checkbox" checked={autoRefresh} onChange={onToggleAutoRefresh} />
-              Auto
+              Auto-refresh
             </label>
             <span className="auto-refresh-countdown">
               {autoRefresh && autoRefreshSecondsLeft != null ? `${autoRefreshSecondsLeft}s` : ""}
             </span>
+            <button type="button" className="refresh-btn" onClick={onRefresh} disabled={refreshing}>
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
           </div>
         </div>
       </div>

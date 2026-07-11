@@ -5,7 +5,7 @@ import { Recipe } from './schema';
 
 function fletch(
   output: string, outQty: number, level: number, xp: number,
-  inputs: [string, number][], ticks: number, name?: string,
+  inputs: [string, number][], ticks: number, name?: string, quest?: string,
 ): Recipe {
   return {
     id: `fletch:${output}`,
@@ -16,6 +16,7 @@ function fletch(
     xp: { fletching: xp },
     levels: { fletching: level },
     ticks,
+    quest,
   };
 }
 
@@ -50,7 +51,7 @@ const arrows = (metal: string, tips: string, level: number, xpPer15: number) =>
   fletch(`${metal} arrow`, 15, level, xpPer15,
     [['Headless arrow', 15], [tips, 15]], 2, `Tip ${metal.toLowerCase()} arrows`);
 
-/** Feather 10 dart tips (2 ticks per batch). Requires The Tourist Trap. */
+/** Feather 10 dart tips (2 ticks per batch). */
 const darts = (metal: string, level: number, xpPer10: number) =>
   fletch(`${metal} dart`, 10, level, xpPer10,
     [[`${metal} dart tip`, 10], ['Feather', 10]], 2, `Fletch ${metal.toLowerCase()} darts`);

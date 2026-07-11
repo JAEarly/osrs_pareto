@@ -1,4 +1,4 @@
-// Query state (target skills, objective, filters) mirrored into the hash
+// Query state (target skills, filters) mirrored into the hash
 // route's search params so views are shareable.
 
 import { useCallback, useMemo } from 'react';
@@ -10,19 +10,10 @@ import {
   Skill,
 } from '../engine/model';
 
-export type Objective = 'xp' | 'balanced' | 'gp';
-
-export const OBJECTIVE_LABEL: Record<Objective, string> = {
-  xp: 'Best XP',
-  balanced: 'Balanced',
-  gp: 'Best GP',
-};
-
 const ROUTE_SLUG: Record<RouteLabel, string> = {
-  'Buy inputs':        'buy',
-  'Mixed':             'mixed',
+  'Only buy':          'buy',
+  'Buy or gather':    'mixed',
   'Gather everything': 'gather',
-  'Gather & sell':     'gathersell',
 };
 const SLUG_ROUTE = Object.fromEntries(
   Object.entries(ROUTE_SLUG).map(([route, slug]) => [slug, route as RouteLabel]),
@@ -35,27 +26,27 @@ const DEFAULT_SKILLS: Skill[] = ['smithing'];
 // Parse helpers work on a URLSearchParams snapshot so toggles can read the
 // *current* value inside setParams (avoids stale-closure races on fast clicks).
 function parseSkills(params: URLSearchParams): Set<Skill> {
-  const raw = params.get('skills');
-  if (!raw) return new Set<Skill>(DEFAULT_SKILLS);
+  if (!params.has('skills')) return new Set<Skill>(DEFAULT_SKILLS);
+  const raw = params.get('skills') ?? '';
+  if (raw === '') return new Set<Skill>(); // explicit empty selection ("none")
   const parsed = raw.split(',').filter((s): s is Skill => (ALL_SKILLS as string[]).includes(s));
-  return new Set<Skill>(parsed.length > 0 ? parsed : DEFAULT_SKILLS);
+  return new Set<Skill>(parsed);
 }
 
 function parseRoutes(params: URLSearchParams): Set<RouteLabel> {
-  const raw = params.get('routes');
-  if (!raw) return new Set<RouteLabel>(ALL_ROUTES);
+  if (!params.has('routes')) return new Set<RouteLabel>(ALL_ROUTES);
+  const raw = params.get('routes') ?? '';
+  if (raw === '') return new Set<RouteLabel>(); // explicit empty selection ("none")
   const parsed = raw.split(',').map(s => SLUG_ROUTE[s]).filter((r): r is RouteLabel => r != null);
-  return new Set<RouteLabel>(parsed.length > 0 ? parsed : ALL_ROUTES);
+  return new Set<RouteLabel>(parsed);
 }
 
 export interface QueryState {
   selectedSkills: Set<Skill>;
-  objective: Objective;
   enabledRoutes: Set<RouteLabel>;
   showNonPareto: boolean;
   showLowVolume: boolean;
   toggleSkill: (s: Skill) => void;
-  setObjective: (o: Objective) => void;
   toggleRoute: (r: RouteLabel) => void;
   toggleNonPareto: () => void;
   toggleLowVolume: () => void;
@@ -66,11 +57,6 @@ export function useQueryState(): QueryState {
 
   const selectedSkills = useMemo(() => parseSkills(params), [params]);
   const enabledRoutes = useMemo(() => parseRoutes(params), [params]);
-
-  const objective = useMemo<Objective>(() => {
-    const raw = params.get('obj');
-    return raw === 'xp' || raw === 'gp' || raw === 'balanced' ? raw : 'balanced';
-  }, [params]);
 
   const showNonPareto = params.get('all') === '1';
   const showLowVolume = params.get('lowvol') === '1';
@@ -94,18 +80,10 @@ export function useQueryState(): QueryState {
       const current = parseSkills(p);
       if (current.has(skill)) current.delete(skill);
       else current.add(skill);
-      if (current.size === 0) return; // keep at least one skill selected
       const isDefault =
         current.size === DEFAULT_SKILLS.length && DEFAULT_SKILLS.every(s => current.has(s));
       if (isDefault) p.delete('skills');
       else p.set('skills', ALL_SKILLS.filter(s => current.has(s)).join(','));
-    });
-  }, [update]);
-
-  const setObjective = useCallback((o: Objective) => {
-    update(p => {
-      if (o === 'balanced') p.delete('obj');
-      else p.set('obj', o);
     });
   }, [update]);
 
@@ -129,12 +107,10 @@ export function useQueryState(): QueryState {
 
   return {
     selectedSkills,
-    objective,
     enabledRoutes,
     showNonPareto,
     showLowVolume,
     toggleSkill,
-    setObjective,
     toggleRoute,
     toggleNonPareto,
     toggleLowVolume,

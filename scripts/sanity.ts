@@ -8,7 +8,11 @@ import { evaluateStrategies } from '../src/engine/evaluate';
 import { bestPicks, queryStrategies } from '../src/engine/query';
 import { fetchLatest, fetchMappingWithIcons } from '../src/lib/prices';
 
-const selected = (process.argv.slice(2) as Skill[]);
+// Flags: --cooking=<level> (default 99), --gauntlets. Remaining args = skills.
+const args = process.argv.slice(2);
+const cookingLevel = Number(args.find(a => a.startsWith('--cooking='))?.split('=')[1] ?? 99);
+const gauntlets = args.includes('--gauntlets');
+const selected = args.filter(a => !a.startsWith('--')) as Skill[];
 const selectedSkills = new Set<Skill>(selected.length > 0 ? selected : ['smithing']);
 
 const [{ nameToId }, latest] = await Promise.all([fetchMappingWithIcons(), fetchLatest()]);
@@ -16,10 +20,11 @@ const [{ nameToId }, latest] = await Promise.all([fetchMappingWithIcons(), fetch
 const strategies = enumerateAllStrategies(ALL_RECIPES);
 console.log(`recipes: ${ALL_RECIPES.length}, strategies: ${strategies.length}`);
 
-const evaluated = evaluateStrategies(strategies, nameToId, latest);
-console.log(`evaluated (with price data): ${evaluated.length}`);
+const evaluated = evaluateStrategies(strategies, nameToId, latest, { cookingLevel, gauntlets });
+console.log(`evaluated (with price data): ${evaluated.length} (cooking ${cookingLevel}, gauntlets ${gauntlets})`);
 
 const userLevels = Object.fromEntries(ALL_SKILLS.map(s => [s, 99])) as Record<Skill, number>;
+userLevels.cooking = cookingLevel;
 const query = queryStrategies(evaluated, {
   userLevels,
   selectedSkills,

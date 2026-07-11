@@ -35,6 +35,8 @@ export interface PriceInfo {
   low: number;
   /** Number of low-price (instant-sell) trades in the last 5 minutes. 0 if no 5m average available. */
   lowVolume: number;
+  /** Number of high-price (instant-buy) trades in the last 5 minutes. 0 if no 5m average available. */
+  highVolume: number;
 }
 
 /**
@@ -47,7 +49,10 @@ export async function fetchLatest(): Promise<Map<number, PriceInfo>> {
   if (!latestRes.ok) throw new Error(`Latest fetch failed: ${latestRes.status}`);
 
   const avgData = (await avgRes.json()) as {
-    data: Record<string, { avgHighPrice: number | null; avgLowPrice: number | null; lowPriceVolume: number }>;
+    data: Record<
+      string,
+      { avgHighPrice: number | null; avgLowPrice: number | null; lowPriceVolume: number; highPriceVolume: number }
+    >;
   };
   const latestData = (await latestRes.json()) as {
     data: Record<string, { high: number; low: number }>;
@@ -61,6 +66,7 @@ export async function fetchLatest(): Promise<Map<number, PriceInfo>> {
       high: avg?.avgHighPrice ?? v.high,
       low: avg?.avgLowPrice ?? v.low,
       lowVolume: avg?.lowPriceVolume ?? 0,
+      highVolume: avg?.highPriceVolume ?? 0,
     });
   }
   return result;
