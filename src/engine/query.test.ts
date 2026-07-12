@@ -23,6 +23,7 @@ const latest = new Map<number, PriceInfo>();
 
 const evaluated = evaluateStrategies(enumerateAllStrategies(ALL_RECIPES), nameToId, latest, {
   cookingLevel: 99,
+  craftingLevel: 99,
   gauntlets: false,
 });
 const maxLevels = Object.fromEntries(ALL_SKILLS.map(s => [s, 99])) as Record<Skill, number>;
