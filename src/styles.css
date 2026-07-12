@@ -178,6 +178,15 @@ body {
   color: var(--red);
 }
 
+.lookup-status-outdated {
+  color: var(--orange, #e67e22);
+}
+
+.lookup-status-outdated a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .gauntlets-toggle {
   display: inline-flex;
   padding: 0.25rem 0 0.5rem;
@@ -512,9 +521,43 @@ body {
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 0.4rem 0.6rem 0.3rem;
-  cursor: pointer;
   font-family: var(--font);
   transition: border-color 0.1s, background 0.1s;
+}
+
+.skill-icon-btn-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font);
+}
+
+.skill-icon-level-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.skill-level-adjust {
+  background: transparent;
+  border: 1px solid var(--border, var(--muted));
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0.05rem 0.35rem;
+  user-select: none;
+}
+
+.skill-level-adjust:hover {
+  color: var(--fg);
+  border-color: var(--accent);
 }
 
 .skill-icon-btn img {

@@ -1,7 +1,7 @@
 // Query layer — filter evaluated strategies by user levels/routes/volume,
 // attach the selected-skill xp sum, and compute the global Pareto front.
 
-import { EvaluatedStrategy, RouteLabel, Skill, selectedXp } from './model';
+import { ALL_SKILLS, EvaluatedStrategy, RouteLabel, Skill, selectedXp } from './model';
 import { LOW_VOLUME_THRESHOLD, meetsLevels, meetsQuests } from './evaluate';
 import { paretoFront } from './pareto';
 
@@ -43,6 +43,10 @@ export function queryStrategies(
     return s.root.recipe.skill === only;
   };
 
+  // Nothing selected → don't gate on a skill at all; show every item's total
+  // xp/hr (across whatever skills it trains) vs. gp/hr.
+  const xpSkills = opts.selectedSkills.size === 0 ? new Set(ALL_SKILLS) : opts.selectedSkills;
+
   const rows = evaluated
     .filter(s => meetsLevels(s.levelReqs, opts.userLevels))
     .filter(s => meetsQuests(s.questReqs, opts.completedQuests))
@@ -50,7 +54,7 @@ export function queryStrategies(
     .filter(s => opts.includeLowVolume || s.volume >= LOW_VOLUME_THRESHOLD)
     .filter(trainsAllSelected)
     .filter(finalStepMatchesSingleSelection)
-    .map(s => ({ ...s, xpSel: selectedXp(s, opts.selectedSkills) }))
+    .map(s => ({ ...s, xpSel: selectedXp(s, xpSkills) }))
     .filter(s => s.xpSel > 0);
 
   const front = new Set(

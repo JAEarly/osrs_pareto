@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ALL_ROUTES, ALL_SKILLS, ROUTE_COLOR, RouteLabel, SKILL_ICON, SKILL_LABEL, Skill } from "../engine/model";
 import { QueryState } from "../state/useQueryState";
 import { useCookingGauntlets } from "../state/LevelsContext";
@@ -29,7 +29,10 @@ function UsernameLookup({ onSetAllLevels }: { onSetAllLevels: Props["onSetAllLev
       return "";
     }
   });
-  const [status, setStatus] = useState<{ kind: "idle" | "loading" | "done" | "error"; message?: string }>({
+  const [status, setStatus] = useState<{
+    kind: "idle" | "loading" | "done" | "error";
+    message?: ReactNode;
+  }>({
     kind: "idle",
   });
 
@@ -44,7 +47,24 @@ function UsernameLookup({ onSetAllLevels }: { onSetAllLevels: Props["onSetAllLev
       } catch {
         // storage unavailable
       }
-      setStatus({ kind: "done", message: "Levels loaded" });
+      setStatus({
+        kind: "done",
+        message: (
+          <>
+            Levels loaded.{" "}
+            <span className="lookup-status-outdated">
+              Outdated? Refresh on{" "}
+              <a
+                href={`https://wiseoldman.net/players/${encodeURIComponent(username.trim())}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Wise Old Man
+              </a>
+            </span>
+          </>
+        ),
+      });
     } catch (e) {
       setStatus({ kind: "error", message: e instanceof Error ? e.message : "Lookup failed" });
     }
@@ -66,6 +86,15 @@ function UsernameLookup({ onSetAllLevels }: { onSetAllLevels: Props["onSetAllLev
       />
       <button type="button" className="refresh-btn" onClick={lookup} disabled={status.kind === "loading"}>
         {status.kind === "loading" ? "Looking up…" : "Load my levels"}
+      </button>
+      <button
+        type="button"
+        className="refresh-btn"
+        onClick={() =>
+          onSetAllLevels(Object.fromEntries(ALL_SKILLS.map((skill) => [skill, 99])) as Partial<Record<Skill, number>>)
+        }
+      >
+        All 99
       </button>
       {status.message && (
         <span className={`lookup-status${status.kind === "error" ? " error" : ""}`}>{status.message}</span>
@@ -104,17 +133,36 @@ export default function QueryControls({
             {ALL_SKILLS.map((skill) => {
               const selected = query.selectedSkills.has(skill);
               return (
-                <button
-                  key={skill}
-                  type="button"
-                  className={`skill-icon-btn${selected ? " selected" : ""}`}
-                  aria-pressed={selected}
-                  onClick={() => query.toggleSkill(skill)}
-                >
-                  <img src={iconUrl(SKILL_ICON[skill])} alt="" width={60} height={60} />
-                  <span className="skill-icon-label">{SKILL_LABEL[skill]}</span>
-                  <span className="skill-icon-level">{levels[skill]}</span>
-                </button>
+                <div key={skill} className={`skill-icon-btn${selected ? " selected" : ""}`}>
+                  <button
+                    type="button"
+                    className="skill-icon-btn-main"
+                    aria-pressed={selected}
+                    onClick={() => query.toggleSkill(skill)}
+                  >
+                    <img src={iconUrl(SKILL_ICON[skill])} alt="" width={60} height={60} />
+                    <span className="skill-icon-label">{SKILL_LABEL[skill]}</span>
+                  </button>
+                  <div className="skill-icon-level-row">
+                    <button
+                      type="button"
+                      className="skill-level-adjust"
+                      aria-label={`Decrease ${SKILL_LABEL[skill]} level`}
+                      onClick={() => onSetAllLevels({ [skill]: Math.max(1, levels[skill] - 1) } as Partial<Record<Skill, number>>)}
+                    >
+                      −
+                    </button>
+                    <span className="skill-icon-level">{levels[skill]}</span>
+                    <button
+                      type="button"
+                      className="skill-level-adjust"
+                      aria-label={`Increase ${SKILL_LABEL[skill]} level`}
+                      onClick={() => onSetAllLevels({ [skill]: Math.min(99, levels[skill] + 1) } as Partial<Record<Skill, number>>)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
               );
             })}
           </div>

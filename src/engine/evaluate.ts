@@ -10,7 +10,7 @@ import {
   Skill,
   Strategy,
 } from './model';
-import { cookSuccess, EvalContext } from './burn';
+import { actionSuccess, EvalContext } from './burn';
 import { PriceInfo } from '../lib/prices';
 
 export type { EvalContext } from './burn';
@@ -45,7 +45,7 @@ export function walkExpected(
       visit(node, mult, 1);
       return;
     }
-    const success = cookSuccess(node.recipe, ctx);
+    const success = actionSuccess(node.recipe, ctx);
     const attempts = isRoot ? node.runs * mult : (node.runs * mult) / success;
     visit(node, attempts, success);
     if (node.kind === 'craft') {
@@ -66,6 +66,7 @@ export function evaluateStrategy(
   const xp: Partial<Record<Skill, number>> = {};
   const levels: Partial<Record<Skill, number>> = {};
   const quests = new Set<string>();
+  const byproducts = new Map<string, number>(); // e.g. crushed gems from failed cuts
   let hasBuy = false;
   let hasGather = false;
   let priced = true; // false once a bought input has no GE price
@@ -85,7 +86,13 @@ export function evaluateStrategy(
     ticks += node.recipe.ticks * factor;
     if (node.recipe.fee) cost += node.recipe.fee * factor;
     for (const [skill, amount] of Object.entries(node.recipe.xp) as [Skill, number][]) {
-      xp[skill] = (xp[skill] ?? 0) + amount * factor * success; // burnt attempts give no xp
+      xp[skill] = (xp[skill] ?? 0) + amount * factor * success; // burnt/crushed attempts give no normal xp
+    }
+    if (node.recipe.crush) {
+      const failFactor = factor * (1 - success);
+      xp.crafting = (xp.crafting ?? 0) + node.recipe.crush.xp * failFactor;
+      const { item, qty } = node.recipe.crush.output;
+      byproducts.set(item, (byproducts.get(item) ?? 0) + qty * failFactor);
     }
     for (const [skill, lvl] of Object.entries(node.recipe.levels) as [Skill, number][]) {
       levels[skill] = Math.max(levels[skill] ?? 1, lvl);
@@ -95,6 +102,15 @@ export function evaluateStrategy(
   });
   if (!priced) return null;
 
+  // Byproducts (e.g. crushed gems) are worth whatever the GE will pay, or
+  // nothing if unpriced/untradeable — never blocks pricing of the strategy.
+  let byproductRevenue = 0;
+  for (const [item, qty] of byproducts) {
+    const id = nameToId.get(item);
+    const price = id != null ? latest.get(id)?.low : undefined;
+    if (price != null) byproductRevenue += (price - saleTaxPerItem(price)) * qty;
+  }
+
   const itemId = nameToId.get(strategy.targetItem);
   const itemInfo = itemId != null ? latest.get(itemId) : undefined;
   if (itemInfo == null || itemInfo.low == null) return null;
@@ -102,9 +118,9 @@ export function evaluateStrategy(
 
   const outQty =
     strategy.root.recipe.outputs.find(o => o.item === strategy.targetItem)?.qty ?? 0;
-  const rootSuccess = cookSuccess(strategy.root.recipe, ctx);
+  const rootSuccess = actionSuccess(strategy.root.recipe, ctx);
   const netPerItem = sellPrice - saleTaxPerItem(sellPrice);
-  const cycleRevenue = netPerItem * outQty * strategy.root.runs * rootSuccess;
+  const cycleRevenue = netPerItem * outQty * strategy.root.runs * rootSuccess + byproductRevenue;
   const cyclesPerHour = TICKS_PER_HOUR / ticks;
 
   const xpPerHour: Partial<Record<Skill, number>> = {};
@@ -126,9 +142,9 @@ export function evaluateStrategy(
     levelReqs: levels,
     questReqs: [...quests],
     sellPrice,
-    volume: itemInfo.lowVolume,
+    volume: itemInfo.lowVolume + itemInfo.highVolume,
     routeLabel,
-    cookSuccess: rootSuccess,
+    actionSuccess: rootSuccess,
   };
 }
 

@@ -99,9 +99,9 @@ export default function ItemDetailPage() {
           {info && (
             <>
               <span>Sells @ {fmt(info.low)} gp</span>
-              <span className={info.lowVolume < LOW_VOLUME_THRESHOLD ? "volume-warn" : undefined}>
-                {fmt(info.lowVolume)} sells/5min
-                {info.lowVolume < LOW_VOLUME_THRESHOLD ? " (low volume — hard to sell at this price)" : ""}
+              <span className={info.lowVolume + info.highVolume < LOW_VOLUME_THRESHOLD ? "volume-warn" : undefined}>
+                {fmt(info.lowVolume + info.highVolume)} trades/5min
+                {info.lowVolume + info.highVolume < LOW_VOLUME_THRESHOLD ? " (low volume — hard to trade at this price)" : ""}
               </span>
             </>
           )}

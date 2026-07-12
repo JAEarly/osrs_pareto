@@ -33,9 +33,22 @@ const dhide = (output: string, leatherKind: string, qty: number, level: number, 
 const glass = (output: string, level: number, xp: number) =>
   craft(output, 1, level, xp, [['Molten glass', 1]], 3, `Blow ${output.toLowerCase()}`);
 
-/** Cut a gem, 2 ticks. */
-const cut = (gem: string, level: number, xp: number) =>
-  craft(gem, 1, level, xp, [[`Uncut ${gem.toLowerCase()}`, 1]], 2, `Cut ${gem.toLowerCase()}`);
+/**
+ * Cut a gem, 2 ticks. Opal, jade and red topaz can be crushed on failure —
+ * see CrushInfo in engine/model.ts and https://oldschool.runescape.wiki/w/Crushed_gem
+ * (success % at min level / at 99, read off the wiki's chart data).
+ */
+const cut = (gem: string, level: number, xp: number, crush?: [number, number, number]): Recipe => ({
+  ...craft(gem, 1, level, xp, [[`Uncut ${gem.toLowerCase()}`, 1]], 2, `Cut ${gem.toLowerCase()}`),
+  ...(crush && {
+    crush: {
+      successAtMin: crush[0],
+      successAtNinetyNine: crush[1],
+      xp: crush[2],
+      output: { item: 'Crushed gem', qty: 1 },
+    },
+  }),
+});
 
 /** Gold jewellery at the furnace: gold bar (+ gem), 3 ticks. */
 const jewellery = (output: string, level: number, xp: number, gem?: string) =>
@@ -115,10 +128,10 @@ export const CRAFTING_RECIPES: Recipe[] = [
   glass('Lantern lens',   49, 55.0),
   glass('Light orb',      87, 70.0),
 
-  // Gem cutting
-  cut('Opal',         1,  15.0),
-  cut('Jade',        13,  20.0),
-  cut('Red topaz',   16,  25.0),
+  // Gem cutting (opal/jade/red topaz can crush on failure)
+  cut('Opal',         1,  15.0, [0.503906, 0.980469, 3.7]),
+  cut('Jade',        13,  20.0, [0.464844, 0.960938, 5.0]),
+  cut('Red topaz',   16,  25.0, [0.445313, 0.941406, 6.3]),
   cut('Sapphire',    20,  50.0),
   cut('Emerald',     27,  67.5),
   cut('Ruby',        34,  85.0),

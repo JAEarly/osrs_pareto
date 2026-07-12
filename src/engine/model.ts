@@ -60,6 +60,21 @@ export interface BurnInfo {
   atOne?: number;         // burn chance at level 1; default DEFAULT_BURN_AT_ONE
 }
 
+/**
+ * Level-dependent failure chance for gem cutting (opal, jade, red topaz —
+ * see https://oldschool.runescape.wiki/w/Crushed_gem). Success chance rises
+ * linearly from `successAtMin` at the recipe's crafting level requirement to
+ * `successAtNinetyNine` at level 99. A failed attempt still consumes the
+ * uncut gem and a tick, but yields a crushed gem and a small amount of xp
+ * instead of the cut gem and its usual xp.
+ */
+export interface CrushInfo {
+  successAtMin: number;
+  successAtNinetyNine: number;
+  xp: number;         // xp gained on failure, in place of the recipe's normal xp
+  output: ItemStack;  // crushed gem produced on failure, in place of the normal output
+}
+
 export interface Recipe {
   id: string;                              // unique, e.g. 'smith:Rune platebody'
   name: string;                            // action label, e.g. 'Smith rune platebody'
@@ -71,6 +86,7 @@ export interface Recipe {
   ticks: number;                           // game ticks per action (0.6s each)
   fee?: number;                            // flat gp cost per action (e.g. tanning fee)
   burn?: BurnInfo;                         // cooking burn chance; absent = never fails
+  crush?: CrushInfo;                       // gem-cutting crush chance; absent = never fails
   quest?: string;                          // quest that must be completed to perform this action, e.g. 'Dwarf Cannon'
 }
 
@@ -110,7 +126,7 @@ export interface EvaluatedStrategy extends Strategy {
   sellPrice: number;                          // gp per output item (low price)
   volume: number;                             // sell-side trades of the output item in last 5 min
   routeLabel: RouteLabel;
-  cookSuccess: number;                        // success chance of the root action (1 unless burnable)
+  actionSuccess: number;                      // success chance of the root action (1 unless it can burn/crush)
 }
 
 /** Sum xp/hr over the selected skills (unselected skills count zero). */

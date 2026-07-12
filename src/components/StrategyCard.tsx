@@ -34,11 +34,11 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
   const steps = stepList(strategy, evalCtx);
   const shopping = shoppingList(strategy, nameToId, latest, evalCtx);
   const feePerCycle = steps.reduce((sum, s) => sum + (s.recipe.fee ?? 0) * s.runs, 0);
-  // Expected sellable output per cycle — the root action's burns are lost.
+  // Expected sellable output per cycle — the root action's burns/crushes are lost.
   const outQty =
     (strategy.root.recipe.outputs.find((o) => o.item === strategy.targetItem)?.qty ?? 1) *
     strategy.root.runs *
-    strategy.cookSuccess;
+    strategy.actionSuccess;
 
   const xpEntries = Object.entries(strategy.xpPerHour) as [Skill, number][];
   const levelEntries = Object.entries(strategy.levelReqs) as [Skill, number][];
@@ -142,7 +142,7 @@ export default function StrategyCard({ strategy, nameToIcon, nameToId, latest, u
             <span>
               Sell {fmtQty(outQty)}x <ItemLabel name={strategy.targetItem} nameToId={nameToId} /> @{" "}
               {fmt(strategy.sellPrice)} gp = {fmt(strategy.cycleRevenue)} gp/cycle after 2% GE tax
-              {strategy.cookSuccess < 1 ? ` (expected — ${Math.round(strategy.cookSuccess * 100)}% cook success)` : ""}
+              {strategy.actionSuccess < 1 ? ` (expected — ${Math.round(strategy.actionSuccess * 100)}% success)` : ""}
             </span>
           </li>
         </ol>

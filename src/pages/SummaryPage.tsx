@@ -3,7 +3,9 @@ import { queryStrategies } from "../engine/query";
 import { usePrices } from "../state/PriceContext";
 import { useUserLevels, useCompletedQuests } from "../state/LevelsContext";
 import { useQueryState } from "../state/useQueryState";
-import { disambiguateItemNames } from "../lib/format";
+import { disambiguateItemNames, recipeNumbers } from "../lib/format";
+import { meetsLevels, meetsQuests } from "../engine/evaluate";
+import { Skill } from "../engine/model";
 import QueryControls from "../components/QueryControls";
 import BestPicks from "../components/BestPicks";
 import ParetoChart from "../components/ParetoChart";
@@ -44,6 +46,9 @@ export default function SummaryPage() {
   // Numbered off the full unfiltered strategy list so recipe numbers stay
   // consistent with the ones shown on each item's detail page.
   const itemDisplayName = useMemo(() => disambiguateItemNames(evaluated), [evaluated]);
+  const recipeNumber = useMemo(() => recipeNumbers(evaluated), [evaluated]);
+  const isAvailable = (s: { levelReqs: Partial<Record<Skill, number>>; questReqs: string[] }) =>
+    meetsLevels(s.levelReqs, levels) && meetsQuests(s.questReqs, completedQuests);
 
   return (
     <>
@@ -136,9 +141,14 @@ export default function SummaryPage() {
           <ResultsTable
             query={query}
             nameToIcon={nameToIcon}
+            nameToId={nameToId}
+            latest={latest}
             showNonPareto={showNonPareto}
             selectedSkills={[...selectedSkills]}
             itemDisplayName={itemDisplayName}
+            recipeNumber={recipeNumber}
+            userLevels={levels}
+            isAvailable={isAvailable}
           />
         </>
       )}

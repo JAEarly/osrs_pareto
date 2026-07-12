@@ -150,5 +150,9 @@ export function useCompletedQuests(): [Set<string>, (quest: string) => void] {
 export function useEvalContext(): EvalContext {
   const { levels, gauntlets } = useLevelsState();
   const cookingLevel = levels.cooking;
-  return useMemo(() => ({ cookingLevel, gauntlets }), [cookingLevel, gauntlets]);
+  const craftingLevel = levels.crafting;
+  return useMemo(
+    () => ({ cookingLevel, craftingLevel, gauntlets }),
+    [cookingLevel, craftingLevel, gauntlets],
+  );
 }

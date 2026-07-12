@@ -48,7 +48,7 @@ export default function BestPicks({ query, nameToIcon, nameToId, latest, itemDis
     const outQty =
       (row.root.recipe.outputs.find((o) => o.item === row.targetItem)?.qty ?? 1) *
       row.root.runs *
-      row.cookSuccess;
+      row.actionSuccess;
     return (
       <div className="best-pick-trade">
         {shoppingList(row, nameToId, latest, evalCtx).map((line) => (
