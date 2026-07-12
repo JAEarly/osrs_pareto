@@ -6,16 +6,19 @@ import ItemDetailPage from "./pages/ItemDetailPage";
 
 function Layout() {
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1 className="app-title">
-          <Link to="/">
-            OSRS <span>Production</span> Pareto
-          </Link>
-        </h1>
-      </header>
-      <Outlet />
-    </div>
+    <>
+      <site-header site-title="Dr Joseph Early"></site-header>
+      <div className="app">
+        <header className="app-header">
+          <h1 className="app-title">
+            <Link to="/">
+              OSRS <span>Production</span> Pareto
+            </Link>
+          </h1>
+        </header>
+        <Outlet />
+      </div>
+    </>
   );
 }
 
