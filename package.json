@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@jaearly/site-ui": "github:JAEarly/jaearly-ui#v0.2.0",
+    "@jaearly/site-ui": "github:JAEarly/jaearly-ui#v0.2.1",
     "chart.js": "^4.4.9",
     "chartjs-plugin-annotation": "^3.1.0",
     "react": "^19.1.0",
