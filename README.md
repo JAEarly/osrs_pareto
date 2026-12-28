@@ -2,8 +2,6 @@
 
 An interactive Pareto-frontier explorer for Old School RuneScape production skills. It answers the question: *given my levels, what should I make right now for the best trade-off between XP/hr and GP/hr?*
 
-**Live site: https://jearly.co.uk/projects/osrs_pareto/**
-
 ![Screenshot of the summary page](docs/screenshot.png)
 
 ## What it does
@@ -49,9 +47,7 @@ npx vite-node scripts/check-names.ts        # verify every item name exists in t
 npx vite-node scripts/sanity.ts [skill...]  # print live Pareto front + best picks for spot checks
 ```
 
-Uses [`@jaearly/site-ui`](https://github.com/JAEarly/jaearly-ui) for the shared site header and design tokens, so the embedded app matches [jearly.co.uk](https://jearly.co.uk).
-
-Not deployed on its own — [jaearly.github.io](https://github.com/JAEarly/jaearly.github.io)'s CI checks out this repo, builds it, and copies the output into its own `dist/projects/osrs_pareto/` at deploy time.
+Not currently deployed anywhere; run it locally with the commands above.
 
 ## License
 
